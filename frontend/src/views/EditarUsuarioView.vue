@@ -235,7 +235,7 @@ onMounted(carregarUsuario)
         <fieldset class="edit-user-section">
           <legend>Dados editáveis</legend>
           <div class="form-grid edit-user-grid">
-            <div class="field">
+            <div class="field edit-user-name">
               <label for="usuario-nome">
                 Nome completo <span aria-hidden="true">*</span>
               </label>
@@ -257,7 +257,7 @@ onMounted(carregarUsuario)
               </span>
             </div>
 
-            <div class="field">
+            <div class="field edit-user-cpf">
               <label for="usuario-cpf">CPF</label>
               <input
                 id="usuario-cpf"
@@ -268,7 +268,7 @@ onMounted(carregarUsuario)
               <span class="field-hint">O CPF não pode ser alterado.</span>
             </div>
 
-            <div class="field">
+            <div class="field edit-user-profile">
               <label for="usuario-perfil">Perfil</label>
               <input
                 id="usuario-perfil"
@@ -279,7 +279,7 @@ onMounted(carregarUsuario)
               <span class="field-hint">O perfil não pode ser alterado nesta tela.</span>
             </div>
 
-            <div class="field user-password-field">
+            <div class="field user-password-field edit-user-password">
               <label for="usuario-senha">Nova senha</label>
               <div class="password-input">
                 <input
@@ -319,7 +319,7 @@ onMounted(carregarUsuario)
               </span>
             </div>
 
-            <div class="field user-password-field">
+            <div class="field user-password-field edit-user-confirm-password">
               <label for="usuario-confirmar-senha">Confirmar nova senha</label>
               <div class="password-input">
                 <input
@@ -414,6 +414,34 @@ onMounted(carregarUsuario)
 
 .edit-user-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 18px;
+  align-items: start;
+}
+
+.edit-user-name {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.edit-user-cpf {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.edit-user-profile {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.edit-user-password {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.edit-user-confirm-password {
+  grid-column: 2;
+  grid-row: 3;
 }
 
 .edit-user-card .form-actions {
@@ -444,6 +472,34 @@ onMounted(carregarUsuario)
 @media (max-width: 700px) {
   .edit-user-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .edit-user-name,
+  .edit-user-cpf,
+  .edit-user-profile,
+  .edit-user-password,
+  .edit-user-confirm-password {
+    grid-column: 1;
+  }
+
+  .edit-user-name {
+    grid-row: 1;
+  }
+
+  .edit-user-cpf {
+    grid-row: 2;
+  }
+
+  .edit-user-profile {
+    grid-row: 3;
+  }
+
+  .edit-user-password {
+    grid-row: 4;
+  }
+
+  .edit-user-confirm-password {
+    grid-row: 5;
   }
 
   .edit-user-summary {
