@@ -5,6 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue'
 import ListaUsuariosView from '@/views/ListaUsuariosView.vue'
 import CadastrarUsuarioView from '@/views/CadastrarUsuarioView.vue'
 import InativarUsuarioView from '@/views/InativarUsuarioView.vue'
+import EditarUsuarioView from '@/views/EditarUsuarioView.vue'
 import VendLayout from '@/layouts/VendLayout.vue'
 import VendedorDashboardView from '@/views/VendedorDashboardView.vue'
 import VeiculosVendedorView from '@/views/VeiculosVendedorView.vue'
@@ -15,6 +16,7 @@ import CadastrarVendaView from '@/views/CadastrarVendaView.vue'
 import HistoricoVendasView from '@/views/HistoricoVendasView.vue'
 import SolicitacoesDescontoView from '@/views/SolicitacoesDescontoView.vue'
 import RelatoriosView from '@/views/RelatoriosView.vue'
+import AuditoriaView from '@/views/AuditoriaView.vue'
 import { useAuthStore } from '@/stores/auth'
 
 declare module 'vue-router' {
@@ -128,6 +130,16 @@ const router = createRouter({
           },
         },
         {
+          path: 'admin/usuarios/:id/editar',
+          name: 'editar-usuario',
+          component: EditarUsuarioView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Editar usuário',
+          },
+        },
+        {
           path: 'admin/usuarios/inativar',
           name: 'inativar-usuario',
           component: InativarUsuarioView,
@@ -175,6 +187,16 @@ const router = createRouter({
             requerAutenticacao: true,
             apenasAdministrador: true,
             titulo: 'Relatórios',
+          },
+        },
+        {
+          path: 'admin/auditoria',
+          name: 'admin-auditoria',
+          component: AuditoriaView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Auditoria',
           },
         },
       ],
