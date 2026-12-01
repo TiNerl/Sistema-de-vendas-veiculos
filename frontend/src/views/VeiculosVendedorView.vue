@@ -365,8 +365,18 @@ onMounted(() => {
           <tbody>
             <tr v-for="veiculo in veiculosFiltrados" :key="veiculo.id_veiculo">
               <td class="user-primary">
-                <div class="vehicle-title">{{ veiculo.marca }} {{ veiculo.modelo }}</div>
-                <small>{{ veiculo.versao }}</small>
+                <div class="vehicle-identity">
+                  <span class="vehicle-visual-placeholder" aria-hidden="true">
+                    <svg viewBox="0 0 80 44" fill="none">
+                      <path d="m7 29 5-11c1-3 3-4 6-5l12-2 9-8h14c3 0 5 1 7 3l7 8 6 2c2 1 3 2 3 5v8H7Z" />
+                      <path d="m32 11 8-7h12l7 8M12 22h7m43 0h8M20 30a6 6 0 1 0 12 0 6 6 0 0 0-12 0Zm29 0a6 6 0 1 0 12 0 6 6 0 0 0-12 0Z" />
+                    </svg>
+                  </span>
+                  <span class="vehicle-identity-copy">
+                    <span class="vehicle-title">{{ veiculo.marca }} {{ veiculo.modelo }}</span>
+                    <small>{{ veiculo.versao }}</small>
+                  </span>
+                </div>
               </td>
               <td>{{ veiculo.ano }}</td>
               <td>{{ rotuloCombustivel(veiculo.combustivel) }}</td>

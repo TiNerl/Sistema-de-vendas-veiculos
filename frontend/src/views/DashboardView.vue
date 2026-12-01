@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DashboardMetrics from '@/components/DashboardMetrics.vue'
+
 const atalhos = [
   {
     titulo: 'Estoque de veículos',
@@ -49,14 +51,31 @@ const atalhos = [
 
 <template>
   <section>
-    <div class="dashboard-welcome">
-      <span class="eyebrow">PAINEL DE CONTROLE</span>
-      <h1>Bem-vindo ao AutoSeller</h1>
-      <p>
-        Sua concessionária, organizada em um só lugar. Acesse as ferramentas disponíveis para
-        administrar as operações.
-      </p>
+    <div class="dashboard-welcome editorial-hero">
+      <div class="editorial-hero-copy">
+        <span class="eyebrow">AUTOSELLER · GESTÃO AUTOMOTIVA</span>
+        <h1>Uma visão clara de cada operação.</h1>
+        <p>
+          Estoque, clientes, vendas e desempenho reunidos em um espaço feito para manter o negócio
+          em movimento.
+        </p>
+        <RouterLink class="editorial-hero-link" to="/admin/veiculos">
+          Explorar o estoque <span aria-hidden="true">↗</span>
+        </RouterLink>
+      </div>
+      <div class="editorial-hero-art" aria-hidden="true">
+        <span class="editorial-hero-index">01 / AUTOSELLER</span>
+        <svg viewBox="0 0 640 220" fill="none">
+          <path d="M75 143.5 104 94c6-10 15-16 27-18l71-11 60-47c8-6 17-9 27-9h105c12 0 23 5 31 14l56 62 56 13c14 3 24 15 24 29v34H75v-17Z" />
+          <path d="m219 65 54-41c5-4 11-6 17-6h103c7 0 13 3 18 8l47 53H209" />
+          <path d="M89 127h38m394 0h46M181 161a35 35 0 1 0 70 0 35 35 0 0 0-70 0Zm257 0a35 35 0 1 0 70 0 35 35 0 0 0-70 0Z" />
+          <path d="M215 161a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm257 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z" />
+        </svg>
+        <span class="editorial-hero-caption">MOBILIDADE, EM CADA DETALHE</span>
+      </div>
     </div>
+
+    <DashboardMetrics />
 
     <div class="dashboard-links admin-shortcuts" aria-label="Atalhos do administrador">
       <RouterLink
