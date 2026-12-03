@@ -11,6 +11,7 @@ import { Veiculo } from './veiculo.entity';
 import { StatusVeiculo } from './veiculo-status.enum';
 import { AtualizarVeiculoDto } from './dto/atualizar-veiculo.dto';
 import { FiltrarVeiculosDto } from './dto/filtrar-veiculos.dto';
+import { Auditoria } from '../auditoria/auditoria.entity';
 
 @Injectable()
 export class VeiculosService {
@@ -20,28 +21,44 @@ export class VeiculosService {
         private readonly dataSource: DataSource,
     ) { }
 
-    async cadastrar(dto: CriarVeiculoDto) {
-        const existente = await this.repository.findOne({
-            where: [
-                { placa: dto.placa },
-                { chassi: dto.chassi },
-                { renavam: dto.renavam },
-            ],
+    async cadastrar(dto: CriarVeiculoDto, atorId: number) {
+        return this.dataSource.transaction(async (manager) => {
+            const existente = await manager.findOne(Veiculo, {
+                where: [
+                    { placa: dto.placa },
+                    { chassi: dto.chassi },
+                    { renavam: dto.renavam },
+                ],
+            });
+
+            if (existente) {
+                throw new ConflictException('Placa, chassi ou RENAVAM já cadastrado');
+            }
+
+            const veiculo = manager.create(Veiculo, {
+                ...dto,
+                preco: dto.preco.toFixed(2),
+                status: StatusVeiculo.DISPONIVEL,
+            });
+
+            const veiculoSalvo = await manager.save(Veiculo, veiculo);
+
+            await manager.insert(Auditoria, {
+                ator: { id_usuario: atorId },
+                acao: 'VEICULO_CADASTRADO',
+                recursoTipo: 'veiculo',
+                recursoId: veiculoSalvo.id_veiculo,
+                detalhes: {
+                    marca: veiculoSalvo.marca,
+                    modelo: veiculoSalvo.modelo,
+                    ano: veiculoSalvo.ano,
+                    placa: veiculoSalvo.placa,
+                },
+            });
+
+            return veiculoSalvo;
         });
-
-        if (existente) {
-            throw new ConflictException('Placa, chassi ou RENAVAM já cadastrado');
-        }
-
-        const veiculo = this.repository.create({
-            ...dto,
-            preco: dto.preco.toFixed(2),
-            status: StatusVeiculo.DISPONIVEL,
-        });
-
-        return this.repository.save(veiculo);
     }
-
 
     async filtrar(dto: FiltrarVeiculosDto) {
         const {
@@ -52,6 +69,8 @@ export class VeiculosService {
             ano,
             anoMin,
             anoMax,
+            anoInicio,
+            anoFim,
             combustivel,
             status,
         } = dto;
@@ -66,12 +85,18 @@ export class VeiculosService {
             );
         }
 
-        if (anoMin !== undefined && anoMax !== undefined && anoMin > anoMax) {
+        const anoInicial = anoInicio ?? anoMin;
+        const anoFinal = anoFim ?? anoMax;
+
+        if (
+            anoInicial !== undefined &&
+            anoFinal !== undefined &&
+            anoInicial > anoFinal
+        ) {
             throw new BadRequestException(
                 'O ano inicial não pode ser maior que o ano final',
             );
         }
-
         const query = this.repository.createQueryBuilder('veiculo');
 
         const marcaNormalizada = marca?.trim();
@@ -101,12 +126,16 @@ export class VeiculosService {
             query.andWhere('veiculo.ano = :ano', { ano });
         }
 
-        if (anoMin !== undefined) {
-            query.andWhere('veiculo.ano >= :anoMin', { anoMin });
+        if (anoInicial !== undefined) {
+            query.andWhere('veiculo.ano >= :anoMin', {
+                anoMin: anoInicial,
+            });
         }
 
-        if (anoMax !== undefined) {
-            query.andWhere('veiculo.ano <= :anoMax', { anoMax });
+        if (anoFinal !== undefined) {
+            query.andWhere('veiculo.ano <= :anoMax', {
+                anoMax: anoFinal,
+            });
         }
 
         if (combustivel) {
@@ -146,6 +175,11 @@ export class VeiculosService {
                 `Veículo com ID ${id} não encontrado`,
             );
         }
+        if (veiculo.status === StatusVeiculo.VENDIDO) {
+            throw new ConflictException(
+                'Veículos vendidos não podem ser editados',
+            );
+        }
 
         const condicoes = [
             ...(dto.placa !== undefined ? [{ placa: dto.placa }] : []),
@@ -174,6 +208,12 @@ export class VeiculosService {
     }
 
     async atualizarStatus(id: number, status: StatusVeiculo) {
+        if (status !== StatusVeiculo.EM_MANUTENCAO) {
+            throw new BadRequestException(
+                'O status só pode ser alterado manualmente para em_manutencao',
+            );
+        }
+
         return this.dataSource.transaction(async (manager) => {
             const veiculo = await manager.findOne(Veiculo, {
                 where: { id_veiculo: id },
@@ -182,7 +222,11 @@ export class VeiculosService {
             if (!veiculo) {
                 throw new NotFoundException('Veículo não encontrado');
             }
-
+            if (veiculo.status === StatusVeiculo.VENDIDO) {
+                throw new ConflictException(
+                    'Veículos vendidos não podem ser editados',
+                );
+            }
             veiculo.status = status;
             return manager.save(Veiculo, veiculo);
         });
