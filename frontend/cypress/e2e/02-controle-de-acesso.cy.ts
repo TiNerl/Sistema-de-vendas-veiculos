@@ -7,7 +7,10 @@ describe('Controle de acesso por URL direta', () => {
   it('visitante é enviado ao login com ?redirect e volta à página após autenticar', () => {
     cy.visit('/admin/clientes')
     cy.location('pathname').should('eq', '/')
-    cy.location('search').should('contain', 'redirect=%2Fadmin%2Fclientes')
+    // O Vue Router não codifica "/" na query: o endereço fica `/?redirect=/admin/clientes`.
+    cy.location('search').then((search) => {
+      expect(new URLSearchParams(search).get('redirect')).to.eq('/admin/clientes')
+    })
 
     cy.intercept('POST', `${Cypress.expose('apiUrl')}/auth/login`, { statusCode: 201, body: { accessToken: 'jwt' } })
     cy.intercept('GET', `${Cypress.expose('apiUrl')}/auth/perfil`, {
@@ -19,7 +22,10 @@ describe('Controle de acesso por URL direta', () => {
     cy.location('pathname').should('eq', '/admin/clientes')
   })
 
-  const rotasAdmin = ['/admin/usuarios', '/admin/usuarios/cadastrar', '/admin/usuarios/inativar', '/admin/veiculos', '/dashboard']
+  const rotasAdmin = [
+    '/admin/usuarios', '/admin/usuarios/cadastrar', '/admin/usuarios/inativar', '/admin/veiculos', '/dashboard',
+    '/admin/descontos', '/admin/auditoria',
+  ]
   rotasAdmin.forEach((rota) => {
     it(`vendedor que digita ${rota} é redirecionado à própria área`, () => {
       cy.entrarComo('vendedor', rota)

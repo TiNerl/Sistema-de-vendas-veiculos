@@ -64,13 +64,20 @@ describe('UC01 – Login', () => {
 })
 
 describe('UC18 – Encerrar sessão', () => {
-  it('"Sair" remove o token e volta ao login; voltar no histórico não reabre a área protegida', () => {
+  /**
+   * Correção (dez/2026): a versão anterior usava `cy.go('back')`. Como o "Sair" faz
+   * `router.replace` para o login, voltar no histórico saía da aplicação (about:blank)
+   * e o teste expirava. Agora a proteção é verificada reabrindo a área protegida.
+   */
+  it('"Sair" remove o token e volta ao login; reabrir a área protegida exige novo login', () => {
     cy.entrarComo('admin', '/dashboard')
     cy.contains('button', 'Sair').click()
     cy.location('pathname').should('eq', '/')
     cy.window().its('sessionStorage').invoke('getItem', 'accessToken').should('be.null')
-    cy.go('back')
+
+    cy.visit('/dashboard')
     cy.location('pathname').should('eq', '/')
+    cy.location('search').should('include', 'redirect=')
   })
 })
 

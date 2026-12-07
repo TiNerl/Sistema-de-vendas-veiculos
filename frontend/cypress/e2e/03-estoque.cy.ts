@@ -38,20 +38,15 @@ describe('Estoque de veículos', () => {
     cy.get('.form-message--error').should('have.text', 'O preço mínimo não pode ser maior que o preço máximo.')
   })
 
-  /**
-   * DEF-01: com a API real, este filtro recebe 400 ("property anoMin should not exist").
-   * Aqui simulamos exatamente essa resposta para registrar o impacto na tela.
-   */
-  it('[DEF-01] filtro por ano: a resposta 400 da API real é exibida ao usuário', () => {
+  it('filtro por faixa de ano envia anoMin/anoMax e lista o resultado (DEF-01 corrigido)', () => {
     cy.entrarComo('vendedor', '/vendedor/veiculos')
     cy.wait('@listar')
-    cy.intercept('GET', `${api()}/veiculos?*anoMin=*`, {
-      statusCode: 400, body: { statusCode: 400, message: ['property anoMin should not exist'], error: 'Bad Request' },
-    }).as('filtroAno')
     cy.get('#ano-min').type('2020')
+    cy.get('#ano-max').type('2025')
     cy.contains('button', 'Aplicar filtros').click()
-    cy.wait('@filtroAno')
-    cy.get('[role="alert"]').should('be.visible')
+    cy.wait('@listar').its('request.query').should('deep.equal', { anoMin: '2020', anoMax: '2025' })
+    cy.get('[role="alert"]').should('not.exist')
+    cy.get('tbody tr').should('have.length', 3)
   })
 
   it('vendedor não vê a ação "Alterar status"', () => {

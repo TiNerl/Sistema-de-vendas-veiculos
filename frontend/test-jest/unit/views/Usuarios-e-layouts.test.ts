@@ -10,7 +10,6 @@ import AdminLayout from '@/layouts/AdminLayout.vue'
 import VendLayout from '@/layouts/VendLayout.vue'
 import DashboardView from '@/views/DashboardView.vue'
 import VendedorDashboardView from '@/views/VendedorDashboardView.vue'
-import ModuloVendedorView from '@/views/ModuloVendedorView.vue'
 import { cadastrarUsuario, inativarUsuario, listarUsuarios, type Usuario } from '@/services/usuarios.service'
 import { erroApi, montar } from '../../support/montar'
 
@@ -87,7 +86,7 @@ describe('ListaUsuariosView (UC04)', () => {
     w.findAll('tbody tr').map((tr) => tr.find('td').text())
 
   it('lista todos e filtra por nome, CPF, perfil e situação (no cliente)', async () => {
-    const { wrapper } = await montar(ListaUsuariosView, { caminho: '/admin/usuarios', perfil: 'admin' })
+    const { wrapper } = await montar(ListaUsuariosView, { caminho: '/admin/usuarios', perfil: 'admin', rotasNomeadas: ['editar-usuario', 'inativar-usuario', 'cadastrar-usuario'] })
     expect(wrapper.findAll('tbody tr')).toHaveLength(3)
 
     await wrapper.get('#busca-usuarios').setValue('ana')
@@ -106,8 +105,70 @@ describe('ListaUsuariosView (UC04)', () => {
 
   it('mostra erro quando a lista não carrega', async () => {
     listarMock.mockRejectedValue(erroApi(403, 'Forbidden resource'))
-    const { wrapper } = await montar(ListaUsuariosView, { caminho: '/admin/usuarios', perfil: 'admin' })
+    const { wrapper } = await montar(ListaUsuariosView, { caminho: '/admin/usuarios', perfil: 'admin', rotasNomeadas: ['editar-usuario', 'inativar-usuario', 'cadastrar-usuario'] })
     expect(wrapper.get('[role="alert"]').text()).toBe('Forbidden resource')
+  })
+})
+
+describe('ListaUsuariosView – cadastro e inativação pela própria lista', () => {
+  const abrir = () =>
+    montar(ListaUsuariosView, { caminho: '/admin/usuarios', perfil: 'admin', rotasNomeadas: ['editar-usuario'] })
+  const botao = (w: Awaited<ReturnType<typeof montar>>['wrapper'], texto: string) =>
+    w.findAll('button').find((b) => b.text().trim() === texto)!
+
+  beforeEach(() => {
+    listarMock.mockResolvedValue(usuarios)
+    cadastrarMock.mockResolvedValue(usuarios[1]!)
+    inativarMock.mockResolvedValue({ ...usuarios[1]!, ativo: false })
+  })
+
+  it('modal "Novo usuário": valida, envia CPF só com dígitos e recarrega a lista', async () => {
+    const { wrapper } = await abrir()
+    await wrapper.findAll('button').find((b) => /novo usuário|cadastrar/i.test(b.text()))!.trigger('click')
+    expect(wrapper.get('#novo-usuario-titulo').text()).toBe('Novo usuário')
+
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.get('#novo-nome-erro').text()).toBe('Informe o nome completo.')
+    expect(cadastrarMock).not.toHaveBeenCalled()
+
+    await wrapper.get('#novo-nome').setValue(' Carla ')
+    await wrapper.get('#novo-cpf').setValue('390.533.447-05')
+    await wrapper.get('#nova-senha').setValue('segredo1')
+    await wrapper.get('#confirmar-senha').setValue('segredo1')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(cadastrarMock).toHaveBeenCalledWith({ nome: 'Carla', cpf: '39053344705', senha: 'segredo1', perfil: expect.any(String) })
+    expect(wrapper.get('[role="status"]').text()).toBe('Usuário cadastrado com sucesso.')
+    expect(listarMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('erro do cadastro (ex.: CPF duplicado → 409) aparece na tela', async () => {
+    cadastrarMock.mockRejectedValue(erroApi(409, 'Já existe um usuário cadastrado com este CPF'))
+    const { wrapper } = await abrir()
+    await wrapper.findAll('button').find((b) => /novo usuário|cadastrar/i.test(b.text()))!.trigger('click')
+    await wrapper.get('#novo-nome').setValue('Carla')
+    await wrapper.get('#novo-cpf').setValue('52998224725')
+    await wrapper.get('#nova-senha').setValue('segredo1')
+    await wrapper.get('#confirmar-senha').setValue('segredo1')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Já existe um usuário cadastrado com este CPF')
+  })
+
+  it('inativar exige redigitar o CPF do usuário selecionado', async () => {
+    const { wrapper } = await abrir()
+    const linhaAna = wrapper.findAll('tbody tr').find((tr) => tr.text().includes('Ana Vendedora'))!
+    await linhaAna.findAll('button').find((b) => b.text().trim() === 'Inativar')!.trigger('click')
+
+    await wrapper.get('#cpf-confirmacao').setValue('111.444.777-35')
+    expect(botao(wrapper, 'Confirmar inativação').attributes('disabled')).toBeDefined()
+    await wrapper.get('#cpf-confirmacao').setValue('529.982.247-25')
+    await botao(wrapper, 'Confirmar inativação').trigger('click')
+    await flushPromises()
+
+    expect(inativarMock).toHaveBeenCalledWith(2, '52998224725')
+    expect(wrapper.get('[role="status"]').text()).toBe('O usuário Ana Vendedora foi inativado.')
   })
 })
 
@@ -189,7 +250,6 @@ describe('Layouts e painéis (UC18 Encerrar sessão)', () => {
   it.each([
     ['DashboardView', DashboardView, 'admin'],
     ['VendedorDashboardView', VendedorDashboardView, 'vendedor'],
-    ['ModuloVendedorView', ModuloVendedorView, 'vendedor'],
   ] as const)('%s renderiza sem erros', async (_n, view, perfil) => {
     const { wrapper } = await montar(view, { caminho: '/painel', perfil })
     expect(wrapper.find('h1').exists()).toBe(true)

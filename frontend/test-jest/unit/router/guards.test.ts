@@ -69,6 +69,8 @@ describe('guards de rota', () => {
     ['vendedor', '/admin/usuarios/cadastrar', 'vendedor-inicio'],
     ['vendedor', '/admin/veiculos', 'vendedor-inicio'],
     ['vendedor', '/dashboard', 'vendedor-inicio'],
+    ['vendedor', '/admin/auditoria', 'vendedor-inicio'],
+    ['vendedor', '/admin/descontos', 'vendedor-inicio'],
     ['admin', '/vendedor', 'dashboard'],
     ['admin', '/vendedor/vendas', 'dashboard'],
   ] as const)('%s em %s é redirecionado para %s', async (perfil, caminho, destino) => {
@@ -81,6 +83,12 @@ describe('guards de rota', () => {
     ['admin', '/admin/clientes/5/editar', 'admin-editar-cliente'],
     ['vendedor', '/vendedor/clientes/cadastrar', 'vendedor-cadastrar-cliente'],
     ['vendedor', '/vendedor/veiculos', 'vendedor-veiculos'],
+    ['admin', '/admin/vendas/cadastrar', 'admin-cadastrar-venda'],
+    ['admin', '/admin/descontos', 'admin-solicitacoes-desconto'],
+    ['admin', '/admin/auditoria', 'admin-auditoria'],
+    ['admin', '/admin/usuarios/3/editar', 'editar-usuario'],
+    ['vendedor', '/vendedor/vendas', 'vendedor-vendas'],
+    ['vendedor', '/vendedor/relatorios', 'vendedor-relatorios'],
   ] as const)('%s acessa %s', async (perfil, caminho, nome) => {
     const { router } = await prepararNavegacao({ token: 't', perfil })
     expect((await ir(router, caminho)).name).toBe(nome)

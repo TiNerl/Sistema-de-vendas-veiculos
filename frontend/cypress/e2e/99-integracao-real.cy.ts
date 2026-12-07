@@ -30,7 +30,7 @@ descrever('Integração real (frontend → API → PostgreSQL)', () => {
     cy.request({ url: `${Cypress.expose('apiUrl')}/veiculos`, failOnStatusCode: false }).its('status').should('eq', 401)
   })
 
-  it('[DEF-01] GET /veiculos?anoMin=2020 deveria responder 200 (hoje: 400)', () => {
+  it('GET /veiculos?anoMin=2020 responde 200 (DEF-01 corrigido)', () => {
     cy.request('POST', `${Cypress.expose('apiUrl')}/auth/login`, { cpf, senha }).then(({ body }) => {
       cy.request({
         url: `${Cypress.expose('apiUrl')}/veiculos?anoMin=2020`,

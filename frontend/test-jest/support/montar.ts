@@ -18,6 +18,8 @@ export interface OpcoesMontagem {
   padrao?: string
   /** Perfil do usuário autenticado; `null` = ninguém autenticado. */
   perfil?: PerfilUsuario | null
+  /** Rotas nomeadas para as quais a tela cria links (ex.: 'editar-usuario'). */
+  rotasNomeadas?: string[]
 }
 
 export async function montar(componente: Component, opcoes: OpcoesMontagem) {
@@ -44,6 +46,7 @@ export async function montar(componente: Component, opcoes: OpcoesMontagem) {
       ? { path: '/', name: 'login', component: componente }
       : { path: padrao, component: componente },
     ...(padrao === '/' ? [] : [{ path: '/', name: 'login', component: vazio }]),
+    ...(opcoes.rotasNomeadas ?? []).map((name) => ({ path: `/__rota/${name}/:id?`, name, component: vazio })),
     { path: '/:pathMatch(.*)*', component: vazio },
   ]
   const router = createRouter({ history: createMemoryHistory(), routes: rotas })
