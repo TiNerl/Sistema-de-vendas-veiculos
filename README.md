@@ -30,70 +30,83 @@ modelagem do sistema (Entrega 1) e testes automatizados com **Jest** e **Cypress
 | Entrega | Conteúdo | Local |
 |---|---|---|
 | **Entrega 1** — Modelagem (10/11) | Casos de uso, arquitetura e estrutura de dados (DER, classes e dicionário), com diagramas em Mermaid | [`docs/entrega-1-modelagem/`](docs/entrega-1-modelagem/README.md) |
-| **Entrega 2** — Backend | Jest + SWC: 184 testes unitários e de API HTTP | [`backend/test-jest/`](backend/test-jest) |
-| **Entrega 2** — Frontend (unidade/componente) | Jest + jsdom + Vue Test Utils: 123 testes | [`frontend/test-jest/`](frontend/test-jest) |
-| **Entrega 2** — Frontend (E2E) | Cypress 16: 33 cenários com API simulada + 3 de integração real (executados na máquina local) | [`frontend/cypress/`](frontend/cypress) |
+| **Entrega 2** — Backend | Jest + SWC: 242 testes unitários e de API HTTP | [`backend/test-jest/`](backend/test-jest) |
+| **Entrega 2** — Frontend (unidade/componente) | Jest + jsdom + Vue Test Utils: 181 testes | [`frontend/test-jest/`](frontend/test-jest) |
+| **Entrega 2** — Frontend (E2E) | Cypress 16: 42 cenários com API simulada + 3 de integração real (executados na máquina local) | [`frontend/cypress/`](frontend/cypress) |
 | **Entrega 2** — Relatório | Cobertura, cenários, taxas de sucesso e defeitos | [`docs/entrega-2-testes/RELATORIO-DE-TESTES.md`](docs/entrega-2-testes/RELATORIO-DE-TESTES.md) |
 
-O **código de produção não foi alterado**. As suítes de Vitest e Playwright que já existiam continuam no lugar e convivem com as novas:
+O **código de produção não foi alterado**. As suítes que a `dev` mantém convivem com as novas:
 
 | Ferramenta | Arquivos que executa | Configuração |
 |---|---|---|
-| Vitest (backend, existente) | `backend/src/**/*.spec.ts` | `backend/vitest.config.ts` |
+| Vitest (backend, da `dev`) | `backend/src/**/*.spec.ts` (hoje só `app.controller.spec.ts`) | `backend/vitest.config.ts` |
 | **Jest (backend, novo)** | `backend/test-jest/**/*.test.ts` | `backend/jest.config.cjs` |
-| Vitest (frontend, existente) | `frontend/src/__tests__/*.spec.ts` | `frontend/vitest.config.ts` (agora ignora `test-jest/` e `cypress/`) |
+| Vitest (frontend, da `dev`) | `frontend/src/__tests__/*.spec.ts` (a `dev` removeu todos os arquivos) | `frontend/vitest.config.ts` (ignora `test-jest/` e `cypress/`) |
 | **Jest (frontend, novo)** | `frontend/test-jest/**/*.test.ts` | `frontend/jest.config.cjs` |
-| Playwright (existente) | `frontend/e2e/*.spec.ts` | `frontend/playwright.config.ts` |
 | **Cypress (novo)** | `frontend/cypress/e2e/*.cy.ts` | `frontend/cypress.config.ts` |
+
+### Atualização de 07/12/2026
+
+A branch foi sincronizada com a `dev` @ `96309a9` (72 commits novos: auditoria, registro de venda pelo administrador, edição de usuários, relatórios de estoque e desempenho com CSV, migrations, seeds e Swagger). O que mudou nos testes:
+
+- **Backend:** testes reescritos para a nova assinatura dos serviços (transações com auditoria, vendedor responsável × quem registrou, `filtrar()` no estoque); novos testes de `AuditoriaService`, edição de usuário, relatórios de estoque e desempenho, exportação CSV e novos DTOs (`LoginDto`, `IsCPF`).
+- **Frontend:** novos testes das telas de registro de venda, aprovação de descontos, histórico de vendas, relatórios, auditoria e edição de usuário, além dos serviços de vendas, relatórios e auditoria.
+- **Cypress:** novo spec `07-vendas-e-descontos.cy.ts`; corrigidos os dois testes que reprovaram na sua execução de novembro (ver [seção 2.3](#23-resultados-do-cypress-por-arquivo)).
+- **Defeitos:** 6 dos 10 defeitos foram corrigidos pela equipe; 3 novos foram encontrados (ver [seção 5](#5-defeitos-encontrados)).
 
 ## 2. Resultados atuais
 
-Resultados do Jest: medição de 07/11/2026, sobre o commit `64dd43d` da `dev`, com Node.js 22. Resultados do Cypress: execução descrita abaixo, com Node.js 24.15.0.
+Jest: medição de 07/12/2026 sobre a `dev` @ `96309a9`, com Node.js 22. Cypress: última execução registrada (07/11/2026, Node.js 24.15.0); a suíte foi ampliada depois disso e precisa ser executada de novo.
 
 ### 2.1 Resumo
 
 | Suíte | Testes | Aprovados | Reprovados | Taxa de sucesso | Tempo |
 |---|---:|---:|---:|---:|---:|
-| Backend — Jest | 184 | 184 | 0 | **100%** | ≈ 3,1 s |
-| Frontend — Jest | 123 | 123 | 0 | **100%** | ≈ 3,0 s |
-| Frontend — Cypress (API simulada) | 33 | 31 | 2 | **93,9%** | ≈ 3 min |
-| Frontend — Cypress (integração real, opcional) | 3 | 0 | 0 | — (3 pendentes) | < 1 s |
+| Backend — Jest | 242 | 242 | 0 | **100%** | ≈ 4,2 s |
+| Frontend — Jest | 181 | 181 | 0 | **100%** | ≈ 4,0 s |
+| Frontend — Cypress (API simulada) | 42 | _preencher_ | _preencher_ | _preencher_ | _preencher_ |
+| Frontend — Cypress (integração real, opcional) | 3 | _preencher_ | _preencher_ | _preencher_ | _preencher_ |
 
-Na execução do Cypress 16.2.1 com Node.js 24.15.0 e Electron 146 (headless), os dois testes reprovados foram reportados durante a captura automática de tela (`cy.screenshot()` excedeu 30 s): o encerramento de sessão em `01-login.cy.ts` e o redirecionamento de visitante em `02-controle-de-acesso.cy.ts`. Os outros 31 cenários com API simulada passaram. Os 3 cenários de integração real ficaram pendentes porque a execução não foi iniciada com `REAL_API=true`. O Cypress também avisou que o Electron está depreciado como navegador de teste.
-
-Dos testes Jest, 12 documentam defeitos conhecidos: 11 com `it.failing` e 1 de registro de comportamento (ver [seção 5](#5-defeitos-encontrados)). Eles aparecem como aprovados enquanto o defeito existir.
+Dos testes Jest do backend, 6 documentam defeitos ainda abertos com `it.failing` (DEF-02, DEF-04 ×2, DEF-11, DEF-12, DEF-13). Eles aparecem como aprovados enquanto o defeito existir. No frontend, 1 teste registra o comportamento do DEF-10.
 
 ### 2.2 Cobertura de código (Jest)
 
 | Suíte | Statements | Branches | Funções | Linhas |
 |---|---:|---:|---:|---:|
-| Backend | 97,79% (400/409) | 87,24% (130/149) | 90,10% (82/91) | 97,77% (395/404) |
-| Frontend | 94,11% (1215/1291) | 89,53% (1087/1214) | 89,56% (266/297) | 95,65% (1146/1198) |
+| Backend | 97,95% (575/587) | 91,18% (207/227) | 90,75% (108/119) | 97,93% (569/581) |
+| Frontend | 88,96% (2177/2447) | 84,81% (1977/2331) | 86,28% (453/525) | 91,64% (2040/2226) |
 
-A meta mínima configurada no backend (`coverageThreshold`) é de 80% em statements, funções e linhas, e de 70% em branches.
+A meta mínima configurada no backend (`coverageThreshold`) é de 80% em statements, funções e linhas, e de 70% em branches. O frontend dobrou de tamanho na `dev` (de 1.291 para 2.447 statements); a cobertura caiu de 94% para 89% porque as telas novas são grandes, mas todas têm testes.
 
 ### 2.3 Resultados do Cypress por arquivo
 
-Resultado da execução de `npm run test:e2e:cypress`:
+**Execução de 07/11/2026** (antes da atualização): 36 testes, 31 aprovados, 2 reprovados e 3 pendentes.
+
+Os dois reprovados tinham erro no próprio teste, e o tempo esgotado em `cy.screenshot()` era consequência disso:
+
+- `01-login.cy.ts` (encerrar sessão): o teste usava `cy.go('back')`. Como o botão “Sair” faz `router.replace` para o login, voltar no histórico saía da aplicação para uma página em branco, e o Cypress travava ao tentar fotografá-la. Agora o teste reabre `/dashboard` e verifica que o login é exigido.
+- `02-controle-de-acesso.cy.ts` (redirecionamento do visitante): o teste esperava `redirect=%2Fadmin%2Fclientes`, mas o Vue Router não codifica `/` na query (o endereço real é `/?redirect=/admin/clientes`). Agora o parâmetro é lido com `URLSearchParams`.
+
+**Próxima execução** (preencha com a tabela final de `npm run test:e2e:cypress`):
 
 | Spec | Casos | Aprovados | Reprovados | Observação |
 |---|---:|---:|---:|---|
-| `01-login.cy.ts` | 7 | 6 | 1 | Falha ao capturar tela após o teste de encerramento de sessão |
-| `02-controle-de-acesso.cy.ts` | 8 | 7 | 1 | Falha ao capturar tela após o teste de redirecionamento de visitante |
-| `03-estoque.cy.ts` | 7 | 7 | 0 | |
-| `04-cadastro-de-veiculo.cy.ts` | 4 | 4 | 0 | |
-| `05-clientes.cy.ts` | 4 | 4 | 0 | |
-| `06-responsividade.cy.ts` | 3 | 3 | 0 | |
-| `99-integracao-real.cy.ts` | 3 | 0 | 0 | 3 pendentes; execução sem `REAL_API=true` |
+| `01-login.cy.ts` | 7 | | | Teste de encerrar sessão corrigido |
+| `02-controle-de-acesso.cy.ts` | 10 | | | Teste de redirecionamento corrigido; +2 rotas |
+| `03-estoque.cy.ts` | 7 | | | Filtro de ano agora espera sucesso (DEF-01 corrigido) |
+| `04-cadastro-de-veiculo.cy.ts` | 4 | | | |
+| `05-clientes.cy.ts` | 4 | | | |
+| `06-responsividade.cy.ts` | 3 | | | |
+| `07-vendas-e-descontos.cy.ts` | 7 | | | Novo |
+| `99-integracao-real.cy.ts` | 3 | | | Pendente sem `--expose REAL_API=true` |
 
-**Total:** 36 testes contabilizados, 31 aprovados, 2 reprovados e 3 pendentes. Os testes reprovados excederam o tempo limite de 30 s em `cy.screenshot()`; nenhuma captura foi gerada.
+### 2.4 Suítes que a `dev` mantém
 
-### 2.4 Suítes que já existiam na `dev`
-
-| Suíte | Resultado |
+| Suíte | Resultado em `dev` @ `96309a9` |
 |---|---|
-| Backend — Vitest | 17 aprovados · **9 reprovados** (DEF-08) |
-| Frontend — Vitest | 23 aprovados · 0 reprovados |
+| Backend — Vitest | 1 aprovado (a `dev` removeu os specs que falhavam; `npm ci` voltou a funcionar) |
+| Frontend — Vitest | Nenhum arquivo de teste (`npm run test:unit` termina com código 1) |
+| Frontend — Playwright | A pasta `frontend/e2e/` foi removida da `dev` |
 
 Detalhamento por arquivo, cenários e rastreabilidade: [relatório de testes](docs/entrega-2-testes/RELATORIO-DE-TESTES.md).
 
@@ -140,7 +153,7 @@ cd ..
 
 O `node_modules` da sua máquina é independente do que existe dentro dos contêineres (o `docker-compose.yml` monta `/app/node_modules` como volume próprio), então os dois não conflitam.
 
-> Use `npm install`, e não `npm ci`: o `package-lock.json` da `dev` estava fora de sincronia (DEF-08).
+> `npm ci` também funciona: o `package-lock.json` da `dev` foi sincronizado (DEF-08 corrigido).
 
 ### Passo 3 — Testes unitários e de API do backend (Jest)
 
@@ -152,8 +165,8 @@ npm run test:jest:cov
 Resultado esperado no final da saída:
 
 ```
-Test Suites: 10 passed, 10 total
-Tests:       184 passed, 184 total
+Test Suites: 11 passed, 11 total
+Tests:       242 passed, 242 total
 ```
 
 O relatório HTML de cobertura é gerado em `backend/coverage-jest/lcov-report/index.html`.
@@ -179,8 +192,8 @@ npm run test:jest:cov
 Resultado esperado:
 
 ```
-Test Suites: 9 passed, 9 total
-Tests:       123 passed, 123 total
+Test Suites: 12 passed, 12 total
+Tests:       181 passed, 181 total
 ```
 
 O relatório HTML é gerado em `frontend/coverage-jest/lcov-report/index.html`. Também não depende do Docker.
@@ -220,7 +233,7 @@ Para acompanhar os testes visualmente, use o modo interativo:
 npm run cypress:open         # escolha "E2E Testing" → navegador → clique no spec
 ```
 
-Nesse modo padrão, a API é **simulada** com `cy.intercept`. O backend não precisa responder, e os dados vêm de `cypress/fixtures/`. Se algum teste falhar, o Cypress tenta salvar capturas em `frontend/cypress/screenshots/`; na execução registrada acima, a captura excedeu o tempo limite e nenhuma imagem foi gerada.
+Nesse modo padrão, a API é **simulada** com `cy.intercept`. O backend não precisa responder, e os dados vêm de `cypress/fixtures/`. Se algum teste falhar, as capturas ficam em `frontend/cypress/screenshots/`. O Cypress 16 avisa que o Electron está depreciado; se as capturas excederem o tempo limite, rode com o Chrome instalado: `npx cypress run --browser chrome`.
 
 ### Passo 7 (opcional) — Cypress contra a API real
 
@@ -251,7 +264,7 @@ set CYPRESS_ADMIN_SENHA=sua-senha
 npx cypress run --expose REAL_API=true
 ```
 
-> Enquanto o DEF-01 não for corrigido, o teste `[DEF-01] GET /veiculos?anoMin=2020 deveria responder 200` **reprova** nesse modo. Isso é esperado e comprova o defeito.
+> Com o DEF-01 corrigido na `dev`, os três testes desse modo devem passar.
 
 ### Tudo de uma vez
 
@@ -268,7 +281,7 @@ npx cypress run --expose REAL_API=true
 | `Cypress verification failed` / binário ausente | Binário não baixado | `npx cypress install` |
 | `cy.visit() failed trying to load http://localhost:5173` | Frontend não está rodando | Passo 5, ou `npm run dev` em `frontend/` |
 | Testes de login/estoque falham com requisições não interceptadas | `VITE_API_URL` diferente de `http://localhost:3000` | Ajuste o `.env`, ou rode com `--expose apiUrl=<sua URL>` |
-| `npm ci` falha no backend | Lockfile dessincronizado (DEF-08) | Use `npm install` |
+| `cy.screenshot()` excede 30 s | Electron headless (depreciado no Cypress 16) | `npx cypress run --browser chrome` |
 | `Error: listen EADDRINUSE :5173` ao rodar `npm run dev` | O contêiner do frontend já ocupa a porta | Use só um dos dois: Docker **ou** `npm run dev` |
 
 ## 4. Organização dos testes
@@ -280,11 +293,12 @@ backend/
     ├── setup-env.ts                 # reflect-metadata + JWT_SECRET de teste
     ├── tsconfig.json                # checagem de tipos (tipos do Jest, não do Vitest)
     ├── helpers/
-    │   ├── mocks.ts                 # dublês de Repository, QueryBuilder, EntityManager e DataSource
+    │   ├── mocks.ts                 # dublês de Repository, QueryBuilder, EntityManager, DataSource e auditoria
     │   └── fabricas.ts              # fábricas de dados válidos (usuário, cliente, veículo)
     ├── unit/
     │   ├── auth/                    # AuthService, RolesGuard, Local/JwtStrategy
     │   ├── usuarios/  clientes/  veiculos/  vendas/  relatorios/   # regras de negócio
+    │   ├── auditoria/               # log de auditoria (RF-USU-16)
     │   ├── controllers/             # matriz de permissões + delegação
     │   └── dto/                     # validações class-validator (RF-EST-04, RF-CLI-05)
     └── api/http.test.ts             # HTTP real: 401/403/400/404, contratos JSON
@@ -299,7 +313,8 @@ frontend/
 │   │   └── setup.ts
 │   └── unit/
 │       ├── stores/  services/  router/
-│       └── views/                   # Login, Estoque, Cadastro de veículo, Clientes, Usuários, Layouts
+│       └── views/                   # Login, Estoque, Veículo, Clientes, Usuários, Layouts,
+│                                    # Vendas (registro, descontos, histórico), Relatórios, Auditoria
 ├── cypress.config.ts
 └── cypress/
     ├── support/commands.ts          # cy.entrarComo(perfil, rota)
@@ -311,6 +326,7 @@ frontend/
         ├── 04-cadastro-de-veiculo.cy.ts  # UC09, UC11
         ├── 05-clientes.cy.ts        # UC05, UC06, UC08
         ├── 06-responsividade.cy.ts  # RNF001
+        ├── 07-vendas-e-descontos.cy.ts   # UC13, UC14, UC15
         └── 99-integracao-real.cy.ts # contra a API real (opcional)
 ```
 
@@ -318,20 +334,30 @@ frontend/
 
 ## 5. Defeitos encontrados
 
-Os testes revelaram divergências entre o código e os requisitos. Cada uma está documentada por um teste executável marcado com **`it.failing`**. Esse teste **passa enquanto o defeito existir** e **falha quando ele for corrigido**, avisando a equipe para trocar `it.failing` por `it`. Assim, a suíte permanece verde e o defeito continua visível.
+Cada defeito aberto está documentado por um teste executável marcado com **`it.failing`**. Esse teste **passa enquanto o defeito existir** e **falha quando ele for corrigido**, avisando a equipe para trocar `it.failing` por `it`. Assim, a suíte permanece verde e o defeito continua visível.
+
+### Abertos
 
 | ID | Gravidade | Defeito | Teste |
 |---|---|---|---|
-| DEF-07 | 🔴 Alta | O hash bcrypt da senha do vendedor é devolvido em `GET/POST /vendas` (coluna sem `select: false`) | `api/http.test.ts` |
-| DEF-01 | 🔴 Alta | O filtro por ano do estoque quebra: o frontend envia `anoMin/anoMax`, o DTO só aceita `ano` → 400 | `dto/validacao-dtos.test.ts`, `api/http.test.ts`, Cypress 03 e 99 |
-| DEF-02 | 🟠 Média | Desconto de exatamente 10% não exige aprovação (`> 10` no código; regra `≥ 10`) | `vendas/vendas.service.test.ts` |
-| DEF-03 | 🟠 Média | `PATCH /veiculos/:id/status` aceita `vendido`/`reservado` manualmente | `veiculos/veiculos.service.test.ts` |
-| DEF-04 | 🟠 Média | O vendedor consegue cadastrar e editar veículos e alterar o status (RF-USU-08/14) | `controllers/controllers.test.ts` |
-| DEF-05 | 🟡 Baixa | CPF duplicado em usuário → 500 em vez de 409 | `usuarios/usuarios.service.test.ts` |
-| DEF-06 | 🟡 Baixa | Editar cliente com CPF/e-mail de outro cliente → 500 em vez de 409 | `clientes/clientes.service.test.ts` |
-| DEF-08 | 🟡 Baixa | A suíte Vitest da `dev` tem 9 falhas de 26 testes (regressão nos commits `6389d49`/`1d0323a`), e `npm ci` falha | — (ver relatório) |
-| DEF-09 | 🟡 Baixa | A busca de clientes diferencia maiúsculas (`LIKE` em vez de `ILIKE`) | — (ver relatório) |
+| DEF-11 | 🔴 Alta | Veículo em manutenção não volta a ficar disponível: a tela oferece “Em manutenção → Disponível”, mas a API só aceita `em_manutencao` como destino e responde 400 | `veiculos/veiculos.service.test.ts` |
+| DEF-02 | 🟠 Média | Desconto de exatamente 10% não exige aprovação (`> 10` no código; regra `≥ 10`). A tela de solicitações usa o mesmo `> 10` | `vendas/vendas.service.test.ts` |
+| DEF-04 | 🟠 Média | O vendedor ainda consegue cadastrar e editar veículos (RF-USU-08). A alteração de status já foi restrita ao administrador | `controllers/controllers.test.ts` |
+| DEF-12 | 🟠 Média | Veículo reservado (venda pendente) pode ir para manutenção; depois disso a aprovação e a rejeição falham com 409 e a venda fica pendente para sempre | `veiculos/veiculos.service.test.ts` |
+| DEF-13 | 🟡 Baixa | No relatório de desempenho, o filtro de período fica no `WHERE` e não na condição do `LEFT JOIN`: vendedores sem vendas no período somem do relatório | `relatorios/relatorios.service.test.ts` |
 | DEF-10 | 🟡 Baixa | “Versão” é opcional no formulário e obrigatória na API | `views/CadastrarVeiculoView.test.ts` |
+
+### Corrigidos pela equipe desde novembro
+
+| ID | Defeito | Como foi corrigido | Teste que agora comprova |
+|---|---|---|---|
+| DEF-07 | Hash da senha exposto em `/vendas` | `select: false` na coluna `senha` (commit `ced1b32`) | `api/http.test.ts` |
+| DEF-01 | Filtro por ano do estoque sempre 400 | DTO e serviço aceitam `anoMin/anoMax` e `anoInicio/anoFim` | DTO, serviço, API e Cypress 03/99 |
+| DEF-03 | Status `vendido`/`reservado` alterável manualmente | Só `em_manutencao` é aceito (mas veja DEF-11 e DEF-12) | `veiculos/veiculos.service.test.ts` |
+| DEF-05 | CPF de usuário duplicado → 500 | Verificação prévia com 409 | `usuarios/usuarios.service.test.ts` |
+| DEF-06 | E-mail/CPF de outro cliente na edição → 500 | Verificação com `id_cliente <> :id` e 409 | `clientes/clientes.service.test.ts` |
+| DEF-08 | Vitest vermelho e `npm ci` falhando | Specs quebrados removidos e lockfile sincronizado | — |
+| DEF-09 | Busca de clientes diferenciava maiúsculas | `ILike` | `clientes/clientes.service.test.ts` |
 
 Descrição, impacto e correção sugerida de cada item: [relatório, seção 6](docs/entrega-2-testes/RELATORIO-DE-TESTES.md#6-defeitos-encontrados).
 

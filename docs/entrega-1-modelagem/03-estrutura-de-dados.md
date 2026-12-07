@@ -13,7 +13,9 @@ Notação: pé-de-galinha (Crow's Foot). `||` = exatamente um; `o{` = zero ou mu
 
 ```mermaid
 erDiagram
-    USUARIOS ||--o{ VENDA : "registra (vendedor)"
+    USUARIOS ||--o{ VENDA : "é responsável (vendedor)"
+    USUARIOS |o--o{ VENDA : "lança (registrado_por)"
+    USUARIOS ||--o{ AUDITORIAS : "é autor de"
     CLIENTES ||--o{ VENDA : "compra"
     VEICULOS ||--o{ VENDA : "é vendido em"
 
@@ -21,7 +23,7 @@ erDiagram
         int id_usuario PK "SERIAL"
         varchar_100 nome "NOT NULL"
         varchar_14 cpf UK "NOT NULL"
-        varchar_255 senha "hash bcrypt, NOT NULL"
+        varchar_255 senha "hash bcrypt, NOT NULL, select false"
         varchar_20 perfil "admin | vendedor"
         boolean ativo "DEFAULT true"
         timestamptz data_criacao "DEFAULT now()"
@@ -64,7 +66,8 @@ erDiagram
         int id_venda PK "SERIAL"
         int id_cliente FK "NOT NULL → clientes"
         int id_veiculo FK "NOT NULL → veiculos"
-        int id_usuario FK "NOT NULL → usuarios"
+        int id_usuario FK "NOT NULL → usuarios (responsável)"
+        int id_usuario_registro FK "NULL → usuarios (quem lançou)"
         numeric_12_2 valor_veiculo "NOT NULL"
         numeric_5_2 percentual_desconto "NULL"
         numeric_12_2 valor_desconto "NULL"
@@ -76,7 +79,18 @@ erDiagram
         timestamptz data_venda "DEFAULT now()"
         timestamptz atualizada_em "DEFAULT now()"
     }
+    AUDITORIAS {
+        int id PK "SERIAL"
+        int ator_id FK "NOT NULL → usuarios"
+        varchar_50 acao "ex.: VENDA_APROVADA"
+        varchar_50 recurso_tipo "usuario | veiculo | venda"
+        int recurso_id "NOT NULL"
+        jsonb detalhes "NULL"
+        timestamptz criada_em "DEFAULT now()"
+    }
 ```
+
+> **Atualização 07/12/2026:** `AUDITORIAS` e `venda.id_usuario_registro` foram acrescentados pela `dev` depois da entrega de 10/11 (migrations `AdicionarAuditoria` e `AdicionaRegistradorVenda`). A tabela `LOG_AUDITORIA` planejada na seção 3.3 foi implementada como `auditorias`, com a mesma estrutura.
 
 > Nos diagramas, `varchar_100` significa `varchar(100)` e `numeric_12_2` significa `numeric(12,2)`. O Mermaid não aceita parênteses no tipo do atributo.
 

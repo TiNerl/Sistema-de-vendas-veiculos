@@ -26,27 +26,56 @@ Os defeitos citados (DEF-01 a DEF-10) estão descritos e comprovados por testes 
 
 ## Rastreabilidade resumida
 
+Situação atualizada em 07/12/2026 (`dev` @ `96309a9`). A versão entregue em 10/11 descrevia a `dev` @ `64dd43d`; as mudanças estão resumidas na seção seguinte.
+
 | Caso de uso | Requisitos | Módulo backend | Tela (frontend) | Status |
 |---|---|---|---|---|
 | UC01 Autenticar usuário | RNF004, RNF005 | `auth` | `LoginView` | ✅ |
-| UC02 Cadastrar usuário | RF-USU-09 | `usuarios` | `CadastrarUsuarioView` | ✅ |
-| UC03 Inativar usuário | RF-USU-15 | `usuarios` | `InativarUsuarioView` | ✅ |
-| UC04 Consultar usuários | RF-USU-09 | `usuarios` | `ListaUsuariosView` | ✅ |
+| UC02 Cadastrar usuário | RF-USU-09 | `usuarios` | `ListaUsuariosView` (modal), `CadastrarUsuarioView` | ✅ |
+| UC03 Inativar usuário | RF-USU-15 | `usuarios` | `ListaUsuariosView` (modal), `InativarUsuarioView` | ✅ |
+| UC04 Consultar e editar usuários | RF-USU-09 | `usuarios` | `ListaUsuariosView`, `EditarUsuarioView` | ✅ |
 | UC05 Cadastrar cliente | RF-CLI-01, 05, RF-USU-01 | `clientes` | `CadastrarClienteView` | ✅ |
 | UC06 Consultar clientes | RF-CLI-02, 11 | `clientes` | `ClientesView` | ✅ |
-| UC07 Editar cliente | RF-CLI-03, 05 | `clientes` | `CadastrarClienteView` | 🟡 DEF-06 |
+| UC07 Editar cliente | RF-CLI-03, 05 | `clientes` | `CadastrarClienteView` | ✅ |
 | UC08 Inativar cliente | RF-CLI-04 | `clientes` | `ClientesView` | ✅ |
-| UC09 Cadastrar veículo | RF-EST-01, 04, RF-USU-08 | `veiculos` | `CadastrarVeiculoView` | 🟡 DEF-04 |
-| UC10 Consultar estoque | RF-EST-02, 06, RF-USU-04 | `veiculos` | `VeiculosVendedorView` | 🟡 DEF-01 |
+| UC09 Cadastrar veículo | RF-EST-01, 04, RF-USU-08 | `veiculos` | `CadastrarVeiculoView` | 🟡 DEF-04, DEF-10 |
+| UC10 Consultar estoque | RF-EST-02, 06, RF-USU-04 | `veiculos` | `VeiculosVendedorView` | ✅ |
 | UC11 Editar veículo | RF-EST-02, 04 | `veiculos` | `CadastrarVeiculoView` | 🟡 DEF-04 |
-| UC12 Alterar status do veículo | RF-EST-03, RF-USU-14 | `veiculos` | `VeiculosVendedorView` | 🟡 DEF-03/04 |
-| UC13 Registrar venda | RF-VEN-01..04, RF-USU-02 | `vendas` | — | 🟡 só API |
-| UC14 Solicitar desconto especial | RF-VEN-05, RF-USU-06 | `vendas` | — | 🟡 só API, DEF-02 |
-| UC15 Aprovar/reprovar desconto | RF-USU-12 | `vendas` | — | 🟡 só API |
-| UC16 Consultar histórico de vendas | RF-VEN-06, RF-CLI-07 | `vendas` | — | 🟡 só API |
-| UC17 Emitir relatório de faturamento | RF-REL-01 | `relatorios` | — | 🟡 só API |
+| UC12 Alterar status do veículo | RF-EST-03, RF-USU-14 | `veiculos` | `VeiculosVendedorView` | 🟡 DEF-11, DEF-12 |
+| UC13 Registrar venda | RF-VEN-01..04, RF-USU-02 | `vendas` | `CadastrarVendaView` | ✅ |
+| UC14 Solicitar desconto especial | RF-VEN-05, RF-USU-06 | `vendas` | `CadastrarVendaView`, `SolicitacoesDescontoView` | 🟡 DEF-02 |
+| UC15 Aprovar/reprovar desconto | RF-USU-12 | `vendas` | `SolicitacoesDescontoView` | ✅ |
+| UC16 Consultar histórico de vendas | RF-VEN-06, RF-CLI-07, RF-USU-03 | `vendas` | `HistoricoVendasView` | ✅ |
+| UC17 Emitir relatório de faturamento | RF-REL-01 | `relatorios` | `RelatoriosView` | ✅ |
 | UC18 Encerrar sessão | RNF005 | — (stateless) | layouts | ✅ |
-| UC19 Gerenciar test drive | RF-CLI-08, 09, RF-USU-05 | — | — | ⚪ |
+| UC19 Gerenciar test drive | RF-CLI-08, 09, RF-USU-05 | — | — | ❌ retirado do escopo (`8aaaa8d`) |
 | UC20 Cancelar venda | RF-VEN-07 | — | — | ⚪ |
-| UC21 Consultar log de auditoria | RF-USU-16, RNF007 | — | — | ⚪ |
-| UC22 Relatórios de estoque, desempenho e exportação | RF-REL-02..05, RF-USU-03, 07, 10 | — | — | ⚪ |
+| UC21 Consultar log de auditoria | RF-USU-16, RNF007 | `auditoria` | `AuditoriaView` | ✅ |
+| UC22 Relatórios de estoque, desempenho e exportação | RF-REL-02..05, RF-USU-03, 07, 10 | `relatorios` | `RelatoriosView` | 🟡 DEF-13 |
+
+## Mudanças no modelo desde a entrega de 10/11
+
+Os documentos 01–03 foram mantidos como entregues; esta seção registra o que a `dev` alterou depois. O DER (documento 03) já está atualizado.
+
+**Dados**
+- Nova tabela `auditorias` (`id`, `ator_id` → `usuarios`, `acao`, `recurso_tipo`, `recurso_id`, `detalhes jsonb`, `criada_em`). Registra `USUARIO_CADASTRADO`, `USUARIO_INATIVADO`, `VEICULO_CADASTRADO`, `VENDA_APROVADA` e `VENDA_REJEITADA`, sempre **na mesma transação** da operação.
+- `venda.id_usuario_registro` (FK opcional → `usuarios`): quem lançou a venda. `venda.id_usuario` continua sendo o vendedor responsável, que recebe a comissão.
+- `usuarios.senha` passou a `select: false`.
+- O esquema passou a ser versionado por **migrations** (`synchronize: false`, `migrationsRun: true`), com seeds de usuários, clientes e veículos.
+
+**Regras**
+- UC13: o administrador também registra vendas, mas precisa indicar um vendedor ativo como responsável. O desconto especial só gera aprovação quando quem registra é vendedor.
+- UC16 e UC22: o vendedor vê apenas as próprias vendas e o próprio desempenho.
+- UC12: a alteração manual de status só aceita `em_manutencao`, e veículos vendidos não podem ser editados nem ir para manutenção.
+- UC01: o CPF passou a ser validado pelo dígito verificador também no backend (`IsCPF`).
+
+**API (novos endpoints)**
+
+| Endpoint | Perfis |
+|---|---|
+| `PATCH /usuarios/:id` (nome e/ou senha) | admin |
+| `GET /relatorios/faturamento/csv` | admin, vendedor |
+| `GET /relatorios/estoque` · `/estoque/csv` | admin, vendedor |
+| `GET /relatorios/desempenho-vendedores` · `/csv` | admin, vendedor (o vendedor só vê a si mesmo) |
+| `GET /auditoria` | admin |
+| `GET /docs` (Swagger UI) · `GET /docs-json` (OpenAPI) | público |
