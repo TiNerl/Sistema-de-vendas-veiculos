@@ -56,7 +56,7 @@ A branch foi sincronizada com a `dev` @ `96309a9` (72 commits novos: auditoria, 
 
 ## 2. Resultados atuais
 
-Jest: medição de 07/12/2026 sobre a `dev` @ `96309a9`, com Node.js 22. Cypress: última execução registrada (07/11/2026, Node.js 24.15.0); a suíte foi ampliada depois disso e precisa ser executada de novo.
+Jest: medição de 07/12/2026 sobre a `dev` @ `96309a9`, com Node.js 22. Cypress: execução de 07/12/2026 na máquina da equipe, com Cypress 16.2.1, Node.js 24.15.0 e Electron 146 (headless).
 
 ### 2.1 Resumo
 
@@ -64,8 +64,8 @@ Jest: medição de 07/12/2026 sobre a `dev` @ `96309a9`, com Node.js 22. Cypress
 |---|---:|---:|---:|---:|---:|
 | Backend — Jest | 242 | 242 | 0 | **100%** | ≈ 4,2 s |
 | Frontend — Jest | 181 | 181 | 0 | **100%** | ≈ 4,0 s |
-| Frontend — Cypress (API simulada) | 42 | _preencher_ | _preencher_ | _preencher_ | _preencher_ |
-| Frontend — Cypress (integração real, opcional) | 3 | _preencher_ | _preencher_ | _preencher_ | _preencher_ |
+| Frontend — Cypress (API simulada) | 42 | 38 | 4 | **90,5%** | ≈ 5 min 27 s |
+| Frontend — Cypress (integração real, opcional) | 3 | 0 | 0 | — (3 pendentes) | < 1 s |
 
 Dos testes Jest do backend, 6 documentam defeitos ainda abertos com `it.failing` (DEF-02, DEF-04 ×2, DEF-11, DEF-12, DEF-13). Eles aparecem como aprovados enquanto o defeito existir. No frontend, 1 teste registra o comportamento do DEF-10.
 
@@ -87,18 +87,34 @@ Os dois reprovados tinham erro no próprio teste, e o tempo esgotado em `cy.scre
 - `01-login.cy.ts` (encerrar sessão): o teste usava `cy.go('back')`. Como o botão “Sair” faz `router.replace` para o login, voltar no histórico saía da aplicação para uma página em branco, e o Cypress travava ao tentar fotografá-la. Agora o teste reabre `/dashboard` e verifica que o login é exigido.
 - `02-controle-de-acesso.cy.ts` (redirecionamento do visitante): o teste esperava `redirect=%2Fadmin%2Fclientes`, mas o Vue Router não codifica `/` na query (o endereço real é `/?redirect=/admin/clientes`). Agora o parâmetro é lido com `URLSearchParams`.
 
-**Próxima execução** (preencha com a tabela final de `npm run test:e2e:cypress`):
+**Execução de 07/12/2026** (após a atualização): 45 testes, **38 aprovados, 4 reprovados e 3 pendentes**.
 
-| Spec | Casos | Aprovados | Reprovados | Observação |
-|---|---:|---:|---:|---|
-| `01-login.cy.ts` | 7 | | | Teste de encerrar sessão corrigido |
-| `02-controle-de-acesso.cy.ts` | 10 | | | Teste de redirecionamento corrigido; +2 rotas |
-| `03-estoque.cy.ts` | 7 | | | Filtro de ano agora espera sucesso (DEF-01 corrigido) |
-| `04-cadastro-de-veiculo.cy.ts` | 4 | | | |
-| `05-clientes.cy.ts` | 4 | | | |
-| `06-responsividade.cy.ts` | 3 | | | |
-| `07-vendas-e-descontos.cy.ts` | 7 | | | Novo |
-| `99-integracao-real.cy.ts` | 3 | | | Pendente sem `--expose REAL_API=true` |
+| Spec | Casos | Aprovados | Reprovados | Duração | Observação |
+|---|---:|---:|---:|---:|---|
+| `01-login.cy.ts` | 7 | 6 | 1 | 1 min 19 s | Reprovou “exibe o formulário de acesso”. O teste de encerrar sessão, corrigido, passou |
+| `02-controle-de-acesso.cy.ts` | 10 | 10 | 0 | 5 s | Teste de redirecionamento corrigido e aprovado |
+| `03-estoque.cy.ts` | 7 | 7 | 0 | 5 s | Filtro por ano aprovado (DEF-01 corrigido) |
+| `04-cadastro-de-veiculo.cy.ts` | 4 | 4 | 0 | 6 s | |
+| `05-clientes.cy.ts` | 4 | 4 | 0 | 5 s | |
+| `06-responsividade.cy.ts` | 3 | 0 | 3 | 3 min 39 s | Os três tamanhos de tela reprovaram |
+| `07-vendas-e-descontos.cy.ts` | 7 | 7 | 0 | 7 s | Spec novo, todo aprovado |
+| `99-integracao-real.cy.ts` | 3 | 0 | 0 | < 1 s | 3 pendentes; execução sem `--expose REAL_API=true` |
+| **Total** | **45** | **38** | **4** | **5 min 27 s** | 3 pendentes |
+
+**Sobre os 4 reprovados.** Nos quatro casos o erro registrado foi `cy.screenshot()` excedendo 30 s, e nenhuma captura foi gerada. O Cypress só tira essa captura depois que um teste já falhou, então o tempo esgotado esconde a falha original, que não aparece no log. As duas correções de novembro funcionaram: o encerramento de sessão e o redirecionamento do visitante passaram desta vez.
+
+Hipóteses a confirmar:
+
+- `01-login.cy.ts` › “exibe o formulário de acesso”: é o primeiro teste da execução. A primeira visita ao Vite compila as páginas sob demanda e pode ultrapassar o tempo padrão de 6 s dos comandos. Os outros 6 testes do mesmo arquivo, que visitam a mesma tela, passaram.
+- `06-responsividade.cy.ts`: os três tamanhos reprovaram, o que sugere uma causa comum. Pode ser rolagem horizontal real na tela de estoque (o que seria um defeito de RNF001) ou a troca de `cy.viewport` no Electron headless, que é o mesmo cenário em que a captura de tela trava.
+
+Para ver a falha real, execute de novo sem captura de tela ou com o Chrome:
+
+```bash
+npx cypress run --spec "cypress/e2e/01-login.cy.ts,cypress/e2e/06-responsividade.cy.ts" --config screenshotOnRunFailure=false
+# ou
+npx cypress run --browser chrome --spec "cypress/e2e/01-login.cy.ts,cypress/e2e/06-responsividade.cy.ts"
+```
 
 ### 2.4 Suítes que a `dev` mantém
 
