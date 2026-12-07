@@ -10,6 +10,7 @@ import { ClientesModule } from './modules/clientes/clientes.module';
 import { VeiculosModule } from './modules/veiculos/veiculos.module';
 import { VendasModule } from './modules/vendas/vendas.module';
 import { RelatoriosModule } from './modules/relatorios/relatorios.module';
+import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 
 
 //export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -34,7 +35,9 @@ import { RelatoriosModule } from './modules/relatorios/relatorios.module';
         username: config.getOrThrow<string>('DB_USER'),
         password: config.getOrThrow<string>('DB_PASSWORD'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
+        migrations: [__dirname + '/database/migrations/*{.ts,.js}'],
+        migrationsRun: true,
       }),
     }),
     UsuariosModule,
@@ -43,8 +46,9 @@ import { RelatoriosModule } from './modules/relatorios/relatorios.module';
     VeiculosModule,
     VendasModule,
     RelatoriosModule,
+    AuditoriaModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }

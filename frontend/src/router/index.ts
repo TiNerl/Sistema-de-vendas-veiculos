@@ -5,13 +5,18 @@ import AdminLayout from '@/layouts/AdminLayout.vue'
 import ListaUsuariosView from '@/views/ListaUsuariosView.vue'
 import CadastrarUsuarioView from '@/views/CadastrarUsuarioView.vue'
 import InativarUsuarioView from '@/views/InativarUsuarioView.vue'
+import EditarUsuarioView from '@/views/EditarUsuarioView.vue'
 import VendLayout from '@/layouts/VendLayout.vue'
 import VendedorDashboardView from '@/views/VendedorDashboardView.vue'
-import ModuloVendedorView from '@/views/ModuloVendedorView.vue'
 import VeiculosVendedorView from '@/views/VeiculosVendedorView.vue'
 import ClientesView from '@/views/ClientesView.vue'
 import CadastrarClienteView from '@/views/CadastrarClienteView.vue'
 import CadastrarVeiculoView from '@/views/CadastrarVeiculoView.vue'
+import CadastrarVendaView from '@/views/CadastrarVendaView.vue'
+import HistoricoVendasView from '@/views/HistoricoVendasView.vue'
+import SolicitacoesDescontoView from '@/views/SolicitacoesDescontoView.vue'
+import RelatoriosView from '@/views/RelatoriosView.vue'
+import AuditoriaView from '@/views/AuditoriaView.vue'
 import { useAuthStore } from '@/stores/auth'
 
 declare module 'vue-router' {
@@ -125,6 +130,16 @@ const router = createRouter({
           },
         },
         {
+          path: 'admin/usuarios/:id/editar',
+          name: 'editar-usuario',
+          component: EditarUsuarioView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Editar usuário',
+          },
+        },
+        {
           path: 'admin/usuarios/inativar',
           name: 'inativar-usuario',
           component: InativarUsuarioView,
@@ -132,6 +147,56 @@ const router = createRouter({
             requerAutenticacao: true,
             apenasAdministrador: true,
             titulo: 'Inativar usuário',
+          },
+        },
+        {
+          path: 'admin/vendas',
+          name: 'admin-historico-vendas',
+          component: HistoricoVendasView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Histórico de Vendas',
+          },
+        },
+        {
+          path: 'admin/vendas/cadastrar',
+          name: 'admin-cadastrar-venda',
+          component: CadastrarVendaView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Registrar venda',
+          },
+        },
+        {
+          path: 'admin/descontos',
+          name: 'admin-solicitacoes-desconto',
+          component: SolicitacoesDescontoView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Aprovação de descontos',
+          },
+        },
+        {
+          path: 'admin/relatorios',
+          name: 'admin-relatorios',
+          component: RelatoriosView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Relatórios',
+          },
+        },
+        {
+          path: 'admin/auditoria',
+          name: 'admin-auditoria',
+          component: AuditoriaView,
+          meta: {
+            requerAutenticacao: true,
+            apenasAdministrador: true,
+            titulo: 'Auditoria',
           },
         },
       ],
@@ -186,19 +251,25 @@ const router = createRouter({
         {
           path: 'vendas',
           name: 'vendedor-vendas',
-          component: ModuloVendedorView,
-          meta: { titulo: 'Vendas' },
+          component: CadastrarVendaView,
+          meta: { titulo: 'Registrar venda' },
         },
         {
-          path: 'test-drives',
-          name: 'vendedor-test-drives',
-          component: ModuloVendedorView,
-          meta: { titulo: 'Test drives' },
+          path: 'vendas/historico',
+          name: 'vendedor-historico-vendas',
+          component: HistoricoVendasView,
+          meta: { titulo: 'Histórico de Vendas' },
+        },
+        {
+          path: 'descontos',
+          name: 'vendedor-solicitacoes-desconto',
+          component: SolicitacoesDescontoView,
+          meta: { titulo: 'Minhas solicitações' },
         },
         {
           path: 'relatorios',
           name: 'vendedor-relatorios',
-          component: ModuloVendedorView,
+          component: RelatoriosView,
           meta: { titulo: 'Relatórios' },
         },
       ],

@@ -9,7 +9,7 @@ const auth = useAuthStore()
 const menuAberto = ref(false)
 
 const administrador = computed(() => auth.usuario?.perfil === 'admin')
-const tituloPagina = computed(() => route.meta.titulo ?? 'AutoSaller')
+const tituloPagina = computed(() => route.meta.titulo ?? 'AutoSeller')
 const identificadorUsuario = computed(
   () => auth.usuario?.nome ?? auth.usuario?.cpf ?? 'Usuário autenticado',
 )
@@ -38,7 +38,7 @@ async function sair() {
       <RouterLink
         class="sidebar-brand"
         to="/dashboard"
-        aria-label="AutoSaller, ir para início"
+        aria-label="AutoSeller, ir para início"
         @click="menuAberto = false"
       >
         <span class="sidebar-brand-mark" aria-hidden="true">
@@ -47,7 +47,7 @@ async function sair() {
             <path d="M13 27h22m-19-15 8-5 8 5" />
           </svg>
         </span>
-        <span>AutoSaller</span>
+        <span>AutoSeller</span>
       </RouterLink>
 
       <nav aria-label="Navegação principal">
@@ -65,8 +65,45 @@ async function sair() {
             <span>Início</span>
           </RouterLink>
         </div>
-
         <template v-if="administrador">
+          <span class="nav-label">Gestão de vendas</span>
+          <div class="sidebar-nav">
+            <RouterLink
+              class="sidebar-link"
+              exact-active-class="sidebar-link--current"
+              to="/admin/vendas/cadastrar"
+              @click="menuAberto = false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Registrar venda</span>
+            </RouterLink>
+            <RouterLink
+              class="sidebar-link"
+              exact-active-class="sidebar-link--current"
+              to="/admin/vendas"
+              @click="menuAberto = false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" />
+              </svg>
+              <span>Histórico de Vendas</span>
+            </RouterLink>
+
+            <RouterLink
+              class="sidebar-link"
+              exact-active-class="sidebar-link--current"
+              to="/admin/descontos"
+              @click="menuAberto = false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v18m6-14H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6" />
+              </svg>
+              <span>Aprovação de descontos</span>
+            </RouterLink>
+          </div>
+
           <span class="nav-label">Gestão de estoque</span>
           <div class="sidebar-nav">
             <RouterLink
@@ -81,7 +118,6 @@ async function sair() {
               <span>Estoque de veículos</span>
             </RouterLink>
           </div>
-
           <span class="nav-label">Gestão de clientes</span>
           <div class="sidebar-nav">
             <RouterLink
@@ -97,6 +133,32 @@ async function sair() {
             </RouterLink>
           </div>
 
+          <span class="nav-label">Relatórios e análise</span>
+          <div class="sidebar-nav">
+            <RouterLink
+              class="sidebar-link"
+              exact-active-class="sidebar-link--current"
+              to="/admin/relatorios"
+              @click="menuAberto = false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" />
+              </svg>
+              <span>Relatórios</span>
+            </RouterLink>
+            <RouterLink
+              class="sidebar-link"
+              exact-active-class="sidebar-link--current"
+              to="/admin/auditoria"
+              @click="menuAberto = false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
+              </svg>
+              <span>Auditoria</span>
+            </RouterLink>
+          </div>
+
           <span class="nav-label">Gestão de usuários</span>
           <div class="sidebar-nav nav-group">
             <RouterLink
@@ -108,29 +170,7 @@ async function sair() {
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 2 18.5V20m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm9-4v6m3-3h-6" />
               </svg>
-              <span>Lista de usuários</span>
-            </RouterLink>
-            <RouterLink
-              class="sidebar-link"
-              exact-active-class="sidebar-link--current"
-              to="/admin/usuarios/cadastrar"
-              @click="menuAberto = false"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 1 18.5V20m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11-3v8m4-4h-8" />
-              </svg>
-              <span>Cadastrar usuário</span>
-            </RouterLink>
-            <RouterLink
-              class="sidebar-link"
-              exact-active-class="sidebar-link--current"
-              to="/admin/usuarios/inativar"
-              @click="menuAberto = false"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-5A4.5 4.5 0 0 0 2 18.5V20m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm15-4H14" />
-              </svg>
-              <span>Inativar usuário</span>
+              <span>Usuários</span>
             </RouterLink>
           </div>
         </template>
@@ -154,7 +194,7 @@ async function sair() {
           </button>
           <div>
             <h1 class="topbar-title">{{ tituloPagina }}</h1>
-            <span class="topbar-context">AutoSaller / {{ tituloPagina }}</span>
+            <span class="topbar-context">AutoSeller / {{ tituloPagina }}</span>
           </div>
         </div>
 

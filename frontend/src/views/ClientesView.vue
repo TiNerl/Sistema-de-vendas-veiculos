@@ -12,7 +12,6 @@ const clientes = ref<Cliente[]>([])
 const busca = ref('')
 const clienteSelecionado = ref<Cliente | null>(null)
 const clienteParaInativar = ref<Cliente | null>(null)
-const historicoAberto = ref(false)
 const carregando = ref(false)
 const inativando = ref(false)
 const erro = ref('')
@@ -85,6 +84,13 @@ function rotaEdicao(id: number): string {
   return auth.usuario?.perfil === 'vendedor'
     ? `/vendedor/clientes/${id}/editar`
     : `/admin/clientes/${id}/editar`
+}
+
+function rotaHistorico(clienteId: number): string {
+  const rota = auth.usuario?.perfil === 'vendedor'
+    ? '/vendedor/vendas/historico'
+    : '/admin/vendas'
+  return `${rota}?cliente_id=${clienteId}`
 }
 
 function abrirConfirmacaoInativacao(cliente: Cliente) {
@@ -311,18 +317,12 @@ onUnmounted(() => {
         </dl>
 
         <div class="history-section">
-          <button
+          <RouterLink
             class="button button--secondary"
-            type="button"
-            :aria-expanded="historicoAberto"
-            @click="historicoAberto = !historicoAberto"
+            :to="rotaHistorico(clienteSelecionado.id_cliente)"
           >
-            {{ historicoAberto ? 'Ocultar histórico de compras' : 'Histórico de compras' }}
-          </button>
-          <div v-if="historicoAberto" class="alert alert--info history-unavailable" role="status">
-            O histórico ainda não pode ser consultado: o backend disponibiliza o cadastro de
-            vendas, mas não possui endpoint para listar vendas por cliente.
-          </div>
+            Histórico de compras
+          </RouterLink>
         </div>
 
         <div class="dialog-actions">
