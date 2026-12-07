@@ -21,6 +21,7 @@ export function criarQueryBuilderMock() {
     where: mockFn(),
     andWhere: mockFn(),
     leftJoinAndSelect: mockFn(),
+    leftJoin: mockFn(),
     select: mockFn(),
     addSelect: mockFn(),
     groupBy: mockFn(),
@@ -34,7 +35,7 @@ export function criarQueryBuilderMock() {
     execute: mockFn(),
   };
   for (const metodo of [
-    'where', 'andWhere', 'leftJoinAndSelect', 'select', 'addSelect', 'groupBy',
+    'where', 'andWhere', 'leftJoinAndSelect', 'leftJoin', 'select', 'addSelect', 'groupBy',
     'addGroupBy', 'orderBy', 'addOrderBy', 'update', 'set',
   ] as const) {
     qb[metodo].mockReturnValue(qb);
@@ -69,23 +70,27 @@ export type RepositorioMock = ReturnType<typeof criarRepositorioMock>;
 
 /**
  * EntityManager transacional + DataSource cujo `transaction(cb)` executa `cb(manager)`.
- * Permite verificar que venda e baixa de estoque ocorrem na MESMA transação.
+ * Permite verificar que a operação e o registro de auditoria ocorrem na MESMA transação.
  */
 export function criarDataSourceMock(qb: QueryBuilderMock = criarQueryBuilderMock()) {
   const manager = {
     findOneBy: mockFn(),
     findOne: mockFn(),
     findOneOrFail: mockFn(),
+    findOneByOrFail: mockFn(),
     create: mockFn(),
     save: mockFn(),
+    insert: mockFn(),
     createQueryBuilder: mockFn(),
     qb,
   };
+  manager.insert.mockResolvedValue({ identifiers: [{ id: 1 }] });
   manager.create.mockImplementation((_entidade: unknown, dados: unknown) => ({ ...(dados as object) }));
   manager.save.mockImplementation(async (_entidade: unknown, dados: unknown) => ({
     id_venda: 100,
     ...(dados as object),
   }));
+  manager.findOneByOrFail.mockImplementation(async () => manager.save.mock.results.at(-1)?.value);
   manager.createQueryBuilder.mockReturnValue(qb);
 
   const dataSource = {
@@ -98,3 +103,8 @@ export function criarDataSourceMock(qb: QueryBuilderMock = criarQueryBuilderMock
   return dataSource;
 }
 export type DataSourceMock = ReturnType<typeof criarDataSourceMock>;
+
+/** Registros de auditoria gravados pelo EntityManager (`manager.insert(Auditoria, {...})`). */
+export function auditoriasGravadas(ds: DataSourceMock) {
+  return ds.manager.insert.mock.calls.map((c) => c[1] as Record<string, unknown>);
+}

@@ -1,5 +1,5 @@
 /**
- * UC01 – Autenticar usuário | RNF004 (hash de senha) | RF-USU-15 (bloqueio)
+ * UC01 – Autenticar usuário (recebe LoginDto { cpf, senha }) | RNF004 (hash de senha) | RF-USU-15 (bloqueio)
  * Unidade sob teste: AuthService (validação de credenciais e emissão do JWT).
  */
 import { beforeEach, describe, expect, it } from '@jest/globals';
@@ -34,14 +34,14 @@ describe('AuthService', () => {
     it('retorna null quando o CPF não pertence a nenhum usuário', async () => {
       usuariosService.buscarParaLogin.mockResolvedValue(null);
 
-      await expect(service.validarUsuario('00000000000', 'qualquer')).resolves.toBeNull();
+      await expect(service.validarUsuario({ cpf: '00000000000', senha: 'qualquer' })).resolves.toBeNull();
       expect(bcryptMock.compare).not.toHaveBeenCalled();
     });
 
     it('retorna null para usuário inativo, sem sequer comparar a senha (RF-USU-15)', async () => {
       usuariosService.buscarParaLogin.mockResolvedValue(umUsuario({ ativo: false }));
 
-      await expect(service.validarUsuario('52998224725', 'senha123')).resolves.toBeNull();
+      await expect(service.validarUsuario({ cpf: '52998224725', senha: 'senha123' })).resolves.toBeNull();
       expect(bcryptMock.compare).not.toHaveBeenCalled();
     });
 
@@ -49,7 +49,7 @@ describe('AuthService', () => {
       usuariosService.buscarParaLogin.mockResolvedValue(umUsuario());
       bcryptMock.compare.mockResolvedValue(false);
 
-      await expect(service.validarUsuario('52998224725', 'errada')).resolves.toBeNull();
+      await expect(service.validarUsuario({ cpf: '52998224725', senha: 'errada' })).resolves.toBeNull();
     });
 
     it('compara a senha com o hash (nunca texto puro) e remove a senha do retorno', async () => {
@@ -57,7 +57,7 @@ describe('AuthService', () => {
       usuariosService.buscarParaLogin.mockResolvedValue(usuario);
       bcryptMock.compare.mockResolvedValue(true);
 
-      const principal = await service.validarUsuario('52998224725', 'senha123');
+      const principal = await service.validarUsuario({ cpf: '52998224725', senha: 'senha123' });
 
       expect(bcryptMock.compare).toHaveBeenCalledWith('senha123', usuario.senha);
       expect(principal).not.toHaveProperty('senha');

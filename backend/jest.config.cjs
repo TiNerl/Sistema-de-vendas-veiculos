@@ -39,6 +39,7 @@ module.exports = {
     '!src/**/*.spec.ts',
     '!src/main.ts',
     '!src/**/*.module.ts',
+    '!src/database/**', // migrations, seeds e data-source: scripts de infraestrutura
   ],
   coverageDirectory: '<rootDir>/coverage-jest',
   coverageReporters: ['text', 'text-summary', 'lcov', 'json-summary'],

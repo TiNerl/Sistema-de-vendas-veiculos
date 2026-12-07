@@ -62,7 +62,7 @@ describe('LocalStrategy', () => {
     const estrategia = new LocalStrategy(authService as unknown as AuthService);
 
     await expect(estrategia.validate('11144477735', 'senha123')).resolves.toBe(usuario);
-    expect(authService.validarUsuario).toHaveBeenCalledWith('11144477735', 'senha123');
+    expect(authService.validarUsuario).toHaveBeenCalledWith({ cpf: '11144477735', senha: 'senha123' });
   });
 });
 

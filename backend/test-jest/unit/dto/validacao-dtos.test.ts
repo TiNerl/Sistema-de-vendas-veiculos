@@ -17,6 +17,9 @@ import { InativarUsuarioDto } from '../../../src/modules/usuarios/dto/inativar-u
 import { CadastrarVendaDto } from '../../../src/modules/vendas/dto/cadastrar-venda.dto';
 import { FiltrarVendasDto } from '../../../src/modules/vendas/dto/filtrar-vendas.dto';
 import { FiltrarRelatorioFaturamentoDto } from '../../../src/modules/relatorios/dto/filtrar-relatorio-faturamento.dto';
+import { FiltrarRelatorioDesempenhoDto } from '../../../src/modules/relatorios/dto/filtrar-relatorio-desempenho.dto';
+import { AtualizarUsuarioDto } from '../../../src/modules/usuarios/dto/atualizar-usuario.dto';
+import { LoginDto } from '../../../src/modules/auth/dto/login-dto.dto';
 import { dadosCliente, dadosVeiculo } from '../../helpers/fabricas';
 
 type Classe<T> = new () => T;
@@ -103,16 +106,17 @@ describe('FiltrarVeiculosDto (query string)', () => {
     expect(campos).toEqual(expect.arrayContaining(['precoMin', 'status', 'combustivel']));
   });
 
-  /**
-   * DEF-01 — Filtro por faixa de ano quebrado entre frontend e backend.
-   * O frontend (veiculos.service.ts / VeiculosVendedorView.vue) e o README enviam
-   * `anoMin` e `anoMax`; o DTO só conhece `ano`. Com `forbidNonWhitelisted: true`
-   * a API responde 400 "property anoMin should not exist" e a tela de estoque
-   * exibe erro sempre que o usuário filtra por ano.
-   */
-  it.failing('[DEF-01] aceita os parâmetros anoMin/anoMax enviados pelo frontend', async () => {
-    const { campos } = await validar(FiltrarVeiculosDto, { anoMin: '2020', anoMax: '2025' });
+  it('aceita a faixa de ano anoMin/anoMax enviada pelo frontend e anoInicio/anoFim (DEF-01 corrigido)', async () => {
+    const { instancia, campos } = await validar(FiltrarVeiculosDto, {
+      anoMin: '2020', anoMax: '2025', anoInicio: '2019', anoFim: '2024',
+    });
     expect(campos).toEqual([]);
+    expect(instancia).toMatchObject({ anoMin: 2020, anoMax: 2025, anoInicio: 2019, anoFim: 2024 });
+  });
+
+  it('rejeita anos fora de 1886–2100', async () => {
+    const { campos } = await validar(FiltrarVeiculosDto, { anoMin: '1800', anoMax: '2200' });
+    expect(campos).toEqual(expect.arrayContaining(['anoMin', 'anoMax']));
   });
 });
 
@@ -219,5 +223,48 @@ describe('Filtros de período (vendas e relatório)', () => {
     await expect(validar(FiltrarRelatorioFaturamentoDto, { dataFim: 'ontem' })).resolves.toMatchObject({
       campos: ['dataFim'],
     });
+  });
+});
+
+describe('Validação de CPF por dígito verificador (IsCPF)', () => {
+  it.each([
+    ['cliente', CriarClienteDto, () => ({ ...dadosCliente() })],
+    ['usuário', CriarUsuarioDto, () => ({ nome: 'João', cpf: '52998224725', senha: 'segredo1', perfil: 'vendedor' })],
+    ['login', LoginDto, () => ({ cpf: '52998224725', senha: 'segredo1' })],
+  ] as const)('%s: rejeita CPF com 11 dígitos mas dígito verificador errado', async (_n, classe, base) => {
+    const { campos } = await validar(classe as never, { ...base(), cpf: '52998224726' });
+    expect(campos).toContain('cpf');
+  });
+
+  it('login exige senha com no mínimo 6 caracteres', async () => {
+    await expect(validar(LoginDto, { cpf: '52998224725', senha: '123' })).resolves.toMatchObject({ campos: ['senha'] });
+  });
+});
+
+describe('AtualizarUsuarioDto', () => {
+  it('aceita só nome ou só senha, e não permite alterar CPF/perfil', async () => {
+    await expect(validar(AtualizarUsuarioDto, { nome: 'Novo' })).resolves.toMatchObject({ campos: [] });
+    await expect(validar(AtualizarUsuarioDto, { senha: '123' })).resolves.toMatchObject({ campos: ['senha'] });
+    const { campos } = await validar(AtualizarUsuarioDto, { perfil: 'admin', cpf: '11144477735' });
+    expect(campos).toEqual(expect.arrayContaining(['perfil', 'cpf']));
+  });
+});
+
+describe('CadastrarVendaDto – vendedor responsável (venda lançada pelo administrador)', () => {
+  it('aceita id_usuario_responsavel inteiro positivo e rejeita zero', async () => {
+    const base = { id_cliente: 1, id_veiculo: 2, forma_pagamento: 'pix' };
+    await expect(validar(CadastrarVendaDto, { ...base, id_usuario_responsavel: 5 })).resolves.toMatchObject({ campos: [] });
+    await expect(validar(CadastrarVendaDto, { ...base, id_usuario_responsavel: 0 })).resolves.toMatchObject({
+      campos: ['id_usuario_responsavel'],
+    });
+  });
+});
+
+describe('FiltrarRelatorioDesempenhoDto', () => {
+  it('converte id_usuario da query string e valida datas ISO', async () => {
+    const { instancia, campos } = await validar(FiltrarRelatorioDesempenhoDto, { id_usuario: '3', dataInicio: '2026-11-01' });
+    expect(campos).toEqual([]);
+    expect(instancia.id_usuario).toBe(3);
+    await expect(validar(FiltrarRelatorioDesempenhoDto, { dataFim: '31/12/2026' })).resolves.toMatchObject({ campos: ['dataFim'] });
   });
 });

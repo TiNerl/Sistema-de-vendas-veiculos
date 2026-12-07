@@ -3,10 +3,10 @@
  * UC07 – Editar cliente (RF-CLI-03) | UC08 – Inativar cliente (RF-CLI-04)
  */
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Like } from 'typeorm';
+import { ILike, Not } from 'typeorm';
 import { Cliente } from '../../../src/modules/clientes/cliente.entity';
 import { ClientesService } from '../../../src/modules/clientes/clientes.service';
 import { criarRepositorioMock, type RepositorioMock } from '../../helpers/mocks';
@@ -61,12 +61,12 @@ describe('ClientesService', () => {
       expect(repo.find).toHaveBeenCalledWith({ order: { nome: 'ASC' } });
     });
 
-    it('com termo, busca parcial em nome, CPF e e-mail', async () => {
+    it('com termo, busca parcial em nome, CPF e e-mail sem diferenciar maiúsculas (DEF-09 corrigido)', async () => {
       repo.find.mockResolvedValue([umCliente()]);
 
-      await expect(service.findAll('Maria')).resolves.toHaveLength(1);
+      await expect(service.findAll('maria')).resolves.toHaveLength(1);
       expect(repo.find).toHaveBeenCalledWith({
-        where: [{ nome: Like('%Maria%') }, { cpf: Like('%Maria%') }, { email: Like('%Maria%') }],
+        where: [{ nome: ILike('%maria%') }, { cpf: ILike('%maria%') }, { email: ILike('%maria%') }],
         order: { nome: 'ASC' },
       });
     });
@@ -96,18 +96,36 @@ describe('ClientesService', () => {
       await expect(service.atualizar(77, { nome: 'X' })).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    /**
-     * DEF-06 — Edição para CPF/e-mail de outro cliente.
-     * Esperado: 409 Conflict (mesma regra do cadastro, RF-CLI-05).
-     * Atual: não há verificação; o banco rejeita pela UNIQUE e a API responde 500.
-     */
-    it.failing('[DEF-06] recusa alterar o e-mail para um já usado por outro cliente', async () => {
+    it('exige ao menos um campo', async () => {
+      await expect(service.atualizar(10, {})).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('não permite editar cliente inativo', async () => {
+      repo.findOneBy.mockResolvedValue(umCliente({ ativo: false }));
+      await expect(service.atualizar(10, { nome: 'X' })).rejects.toThrow('Clientes inativos não podem ser editados');
+    });
+
+    it('verifica CPF/e-mail apenas contra OUTROS clientes', async () => {
+      repo.findOneBy.mockResolvedValue(umCliente());
+
+      await service.atualizar(10, { cpf: '11144477735', email: 'novo@exemplo.com' });
+
+      expect(repo.findOne).toHaveBeenCalledWith({
+        where: [
+          { cpf: '11144477735', id_cliente: Not(10) },
+          { email: 'novo@exemplo.com', id_cliente: Not(10) },
+        ],
+      });
+    });
+
+    it('recusa e-mail já usado por outro cliente com 409 (DEF-06 corrigido)', async () => {
       repo.findOneBy.mockResolvedValue(umCliente());
       repo.findOne.mockResolvedValue(umCliente({ id_cliente: 11, email: 'joao@exemplo.com' }));
 
-      await expect(service.atualizar(10, { email: 'joao@exemplo.com' })).rejects.toBeInstanceOf(
-        ConflictException,
+      await expect(service.atualizar(10, { email: 'joao@exemplo.com' })).rejects.toThrow(
+        new ConflictException('Já existe outro cliente cadastrado com este CPF ou e-mail'),
       );
+      expect(repo.save).not.toHaveBeenCalled();
     });
   });
 
@@ -121,6 +139,11 @@ describe('ClientesService', () => {
 
     it('lança 404 para cliente inexistente', async () => {
       await expect(service.inativar(77)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lança 409 quando o cliente já está inativo', async () => {
+      repo.findOneBy.mockResolvedValue(umCliente({ ativo: false }));
+      await expect(service.inativar(10)).rejects.toThrow('O cliente já está inativo');
     });
   });
 });

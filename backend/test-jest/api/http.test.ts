@@ -32,7 +32,7 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
   let tokenExpirado: string;
 
   const usuariosService = { listar: mockFn(), buscarPorId: mockFn(), cadastrar: mockFn(), inativar: mockFn() };
-  const veiculosService = { listar: mockFn(), buscarPorId: mockFn(), cadastrar: mockFn(), atualizar: mockFn(), atualizarStatus: mockFn() };
+  const veiculosService = { filtrar: mockFn(), buscarPorId: mockFn(), cadastrar: mockFn(), atualizar: mockFn(), atualizarStatus: mockFn() };
   const vendasService = { cadastrarVenda: mockFn(), buscarTodas: mockFn(), buscarPorId: mockFn(), aprovar: mockFn(), rejeitar: mockFn() };
 
   beforeAll(async () => {
@@ -70,8 +70,8 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
 
   beforeEach(() => {
     usuariosService.listar.mockResolvedValue([{ id_usuario: 1, nome: 'Admin' }]);
-    veiculosService.listar.mockResolvedValue([]);
-    veiculosService.cadastrar.mockImplementation(async (dto: object) => ({ id_veiculo: 1, ...dto }));
+    veiculosService.filtrar.mockResolvedValue([]);
+    veiculosService.cadastrar.mockImplementation(async (dto: object, _ator: number) => ({ id_veiculo: 1, ...dto }));
     vendasService.cadastrarVenda.mockResolvedValue({ id_venda: 9, status: 'concluida' });
   });
 
@@ -121,7 +121,7 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
         .expect(201);
 
       expect(res.headers['content-type']).toMatch(/application\/json/);
-      expect(veiculosService.cadastrar).toHaveBeenCalledWith(expect.objectContaining({ placa: 'ABC1D23' }));
+      expect(veiculosService.cadastrar).toHaveBeenCalledWith(expect.objectContaining({ placa: 'ABC1D23' }), 1);
     });
 
     it('POST /veiculos: 400 com lista de mensagens quando o corpo é inválido', async () => {
@@ -142,7 +142,7 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
 
     it('GET /veiculos?precoMin=...: converte a query string para número antes do serviço', async () => {
       await http().get('/veiculos?precoMin=50000&status=disponivel').set('Authorization', `Bearer ${tokenAdmin}`).expect(200);
-      expect(veiculosService.listar).toHaveBeenCalledWith(expect.objectContaining({ precoMin: 50000, status: 'disponivel' }));
+      expect(veiculosService.filtrar).toHaveBeenCalledWith(expect.objectContaining({ precoMin: 50000, status: 'disponivel' }));
     });
 
     it('POST /vendas: o vendedor da venda é o usuário do token (id 2), não um campo do corpo', async () => {
@@ -153,7 +153,7 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
         .expect(201);
       expect(vendasService.cadastrarVenda).toHaveBeenCalledWith(
         { id_cliente: 10, id_veiculo: 7, forma_pagamento: 'pix', percentual_desconto: 5 },
-        2,
+        expect.objectContaining({ id: 2, perfil: 'vendedor' }),
       );
     });
 
@@ -164,24 +164,28 @@ describe('API REST (HTTP + JWT + perfis + validação)', () => {
       expect(res.body).toEqual({ statusCode: 404, message: 'Venda não encontrada', error: 'Not Found' });
     });
 
-    /** DEF-01 no nível HTTP: o filtro de faixa de ano da tela de estoque recebe 400. */
-    it.failing('[DEF-01] GET /veiculos?anoMin=2020&anoMax=2025 deve responder 200', async () => {
+    it('GET /veiculos?anoMin=2020&anoMax=2025 responde 200 com os anos convertidos (DEF-01 corrigido)', async () => {
       await http().get('/veiculos?anoMin=2020&anoMax=2025').set('Authorization', `Bearer ${tokenAdmin}`).expect(200);
+      expect(veiculosService.filtrar).toHaveBeenCalledWith(expect.objectContaining({ anoMin: 2020, anoMax: 2025 }));
+    });
+
+    it('403 quando vendedor tenta alterar status de veículo (DEF-04 parcialmente corrigido)', async () => {
+      await http()
+        .patch('/veiculos/7/status')
+        .set('Authorization', `Bearer ${tokenVendedor}`)
+        .send({ status: 'em_manutencao' })
+        .expect(403);
+      expect(veiculosService.atualizarStatus).not.toHaveBeenCalled();
     });
   });
 });
 
 describe('Proteção do hash de senha no modelo de dados', () => {
   /**
-   * DEF-07 — Hash da senha do vendedor exposto nas respostas de vendas.
-   * `GET /vendas`, `GET /vendas/:id` e `POST /vendas` carregam a relação `usuario`
-   * (leftJoinAndSelect / relations), e a coluna `senha` não possui `select: false`.
-   * Resultado: o JSON devolvido inclui `usuario.senha` (hash bcrypt) para qualquer
-   * usuário autenticado — viola RNF004/RNF006.
-   * Correção sugerida: `@Column({ ..., select: false })` em Usuario.senha
-   * (buscarParaLogin já seleciona a senha explicitamente).
+   * DEF-07 (corrigido na dev @ ced1b32): a coluna `senha` passou a ter `select: false`,
+   * então as relações `usuario`/`registrado_por` carregadas em /vendas não trazem o hash.
    */
-  it.failing('[DEF-07] a coluna usuarios.senha não deve ser selecionada por padrão', () => {
+  it('a coluna usuarios.senha não é selecionada por padrão (DEF-07 corrigido)', () => {
     const coluna = getMetadataArgsStorage().columns.find(
       (c) => c.target === Usuario && c.propertyName === 'senha',
     );
