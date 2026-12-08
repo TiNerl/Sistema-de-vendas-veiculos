@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, ParseIntPipe, UseGuards, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, ParseIntPipe, UseGuards, Body, Query, Req } from '@nestjs/common';
 import {
     ApiBadRequestResponse,
     ApiBearerAuth,
@@ -20,6 +20,11 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { ClientesService } from './clientes.service';
 import { CriarClienteDto } from './dto/criar-cliente.dto';
 import { AtualizarClienteDto } from './dto/atualizar-cliente.dto';
+import type { Perfil } from '../usuarios/usuario.entity';
+
+type RequisicaoAutenticada = {
+    user: { id: number; perfil: Perfil };
+};
 
 @Controller('clientes')
 @ApiTags('Clientes')
@@ -37,8 +42,8 @@ export class ClientesController {
     @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.' })
     @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
     @ApiConflictResponse({ description: 'Já existe cliente com o CPF ou e-mail informado.' })
-    cadastrar(@Body() dto: CriarClienteDto) {
-        return this.clientesService.cadastrar(dto);
+    cadastrar(@Body() dto: CriarClienteDto, @Req() request: RequisicaoAutenticada) {
+        return this.clientesService.cadastrar(dto, request.user.id);
     }
 
     @UseGuards(JwtAuthGuard, RolesGuard)
@@ -51,9 +56,9 @@ export class ClientesController {
     @ApiForbiddenResponse({ description: 'Perfil sem permissão.' })
     @ApiNotFoundResponse({ description: 'Cliente não encontrado.' })
     @ApiConflictResponse({ description: 'Cliente já está inativo.' })
-    inativar(@Param('id', ParseIntPipe) id: number) {
-        return this.clientesService.inativar(id);
-    }
+inativar(@Param('id', ParseIntPipe) id: number, @Req() request: RequisicaoAutenticada,) {
+    return this.clientesService.inativar(id, request.user.id);
+}
 
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles('admin', 'vendedor')

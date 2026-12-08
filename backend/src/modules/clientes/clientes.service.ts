@@ -8,64 +8,118 @@ import {
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike, Not } from 'typeorm';
+import { Repository, ILike, Not, DataSource } from 'typeorm';
 import { Cliente } from './cliente.entity';
 import { CriarClienteDto } from './dto/criar-cliente.dto';
 import { AtualizarClienteDto } from './dto/atualizar-cliente.dto';
+import { Auditoria } from '../auditoria/auditoria.entity';
 
 @Injectable()
 export class ClientesService {
     constructor(
         @InjectRepository(Cliente) private readonly repository: Repository<Cliente>,
+        private readonly dataSource: DataSource,
         @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     ) { }
 
-    async cadastrar(dto: CriarClienteDto) {
-        const clienteExistente = await this.repository.findOne({
-            where: [
-                { cpf: dto.cpf },
-                { email: dto.email }
-            ]
-        });
+    async cadastrar(dto: CriarClienteDto, atorId: number) {
+        return this.dataSource.transaction(async (manager) => {
+            const clienteExistente = await manager.findOne(Cliente, {
+                where: [
+                    { cpf: dto.cpf },
+                    { email: dto.email }
+                ]
+            });
 
-        if (clienteExistente) {
-            if (clienteExistente.cpf === dto.cpf) {
-                throw new ConflictException('Já existe um cliente cadastrado com este CPF');
+            if (clienteExistente) {
+                if (clienteExistente.cpf === dto.cpf) {
+                    throw new ConflictException(
+                        'Já existe um cliente cadastrado com este CPF'
+                    );
+                }
+
+                if (clienteExistente.email === dto.email) {
+                    throw new ConflictException(
+                        'Já existe um cliente cadastrado com este e-mail'
+                    );
+                }
             }
-            if (clienteExistente.email === dto.email) {
-                throw new ConflictException('Já existe um cliente cadastrado com este e-mail');
-            }
-        }
 
-        const novoCliente = this.repository.create({
-            nome: dto.nome,
-            cpf: dto.cpf,
-            email: dto.email,
-            telefone: dto.telefone,
-            cep: dto.cep,
-            endereco: dto.endereco,
-            cidade: dto.cidade,
-            estado: dto.estado,
-            documento: dto.documento,
-            ativo: true
+            const novoCliente = manager.create(Cliente, {
+                nome: dto.nome,
+                cpf: dto.cpf,
+                email: dto.email,
+                telefone: dto.telefone,
+                cep: dto.cep,
+                endereco: dto.endereco,
+                cidade: dto.cidade,
+                estado: dto.estado,
+                documento: dto.documento,
+                ativo: true
+            });
+
+            const clienteSalvo = await manager.save(novoCliente);
+
+            await manager.insert(Auditoria, {
+                ator: { id_usuario: atorId },
+                acao: 'CLIENTE_CADASTRADO',
+                recursoTipo: 'cliente',
+                recursoId: clienteSalvo.id_cliente,
+                detalhes: {
+                    nome: clienteSalvo.nome,
+                    email: clienteSalvo.email,
+                    cpf: clienteSalvo.cpf,
+                    telefone: clienteSalvo.telefone,
+                },
+            });
+
+            return clienteSalvo;
         });
-
-        return await this.repository.save(novoCliente);
     }
 
-    async inativar(id: number) {
-        const cliente = await this.repository.findOneBy({ id_cliente: id });
+    async inativar(id: number, atorId: number) {
+        return this.dataSource.transaction(async (manager) => {
+            const cliente = await manager.findOneBy(Cliente, {
+                id_cliente: id,
+            });
 
-        if (!cliente) {
-            throw new NotFoundException(`Cliente com ID ${id} não encontrado`);
-        }
+            if (!cliente) {
+                throw new NotFoundException(
+                    `Cliente com ID ${id} não encontrado`,
+                );
+            }
 
-        if (!cliente.ativo) {
-            throw new ConflictException(`O cliente já está inativo`);
-        }
+            if (!cliente.ativo) {
+                throw new ConflictException('O cliente já está inativo');
+            }
 
-        cliente.ativo = false;
-        return await this.repository.save(cliente);
+            const resultado = await manager
+                .createQueryBuilder()
+                .update(Cliente)
+                .set({ ativo: false })
+                .where('id_cliente = :id', { id })
+                .andWhere('ativo = :ativo', { ativo: true })
+                .execute();
+
+            if (resultado.affected !== 1) {
+                throw new ConflictException('O cliente não está mais ativo');
+            }
+
+            await manager.insert(Auditoria, {
+                ator: { id_usuario: atorId },
+                acao: 'CLIENTE_INATIVADO',
+                recursoTipo: 'cliente',
+                recursoId: id,
+                detalhes: {
+                    statusAnterior: true,
+                    statusAtual: false,
+                },
+            });
+
+            return manager.findOneByOrFail(Cliente, {
+                id_cliente: id,
+            });
+        });
     }
 
     async findAll(busca?: string): Promise<Cliente[]> {
