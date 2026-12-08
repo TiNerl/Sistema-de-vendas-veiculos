@@ -25,8 +25,6 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT || 3000); //injeta a variável "port" do render
-
 // # Atentarse-se a linha abaixo, houve um problema de merge abaixo daqui
   const swaggerConfig = new DocumentBuilder()
     .setTitle('AutoSeller API')
@@ -53,6 +51,7 @@ async function bootstrap() {
 
 //  await app.listen(3000); # Linha retirada para evitar redundância, em teste.
 // # O conflito termina aqui
+  await app.listen(process.env.PORT || 3000); //injeta a variável "port" do render, realocado para ultima linha do bootstrap para evitar erros
 
 }
 bootstrap();
