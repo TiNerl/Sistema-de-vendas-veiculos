@@ -78,16 +78,18 @@ function rotuloAcao(acao: string): string {
     VENDA_APROVADA: 'Venda aprovada',
     VENDA_REJEITADA: 'Venda rejeitada',
     USUARIO_CADASTRADO: 'Usuário cadastrado',
+    CLIENTE_CADASTRADO: 'Cliente cadastrado',
     USUARIO_INATIVADO: 'Usuário inativado',
+    CLIENTE_INATIVADO: 'Cliente inativado',
     VEICULO_CADASTRADO: 'Veículo cadastrado',
   }
   return rotulos[acao] ?? acao.replace(/_/g, ' ').toLocaleLowerCase('pt-BR')
 }
 
 function classeAcao(acao: string): string {
-  if (acao === 'VENDA_APROVADA' || acao === 'USUARIO_CADASTRADO') return 'audit-action--success'
+  if (acao === 'VENDA_APROVADA' || acao === 'USUARIO_CADASTRADO' || acao === 'CLIENTE_CADASTRADO') return 'audit-action--success'
   if (acao === 'VENDA_REJEITADA') return 'audit-action--danger'
-  if (acao === 'USUARIO_INATIVADO') return 'audit-action--warning'
+  if (acao === 'USUARIO_INATIVADO' || acao === 'CLIENTE_INATIVADO') return 'audit-action--warning'
   return 'audit-action--neutral'
 }
 

@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
@@ -25,5 +26,33 @@ async function bootstrap() {
   );
 
   await app.listen(process.env.PORT || 3000); //injeta a variável "port" do render
+
+// # Atentarse-se a linha abaixo, houve um problema de merge abaixo daqui
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('AutoSeller API')
+    .setDescription(
+      'API do sistema AutoSeller para gerenciamento de veículos, estoque, clientes, usuários, vendas e relatórios.',
+    )
+    .setVersion('0.0.1')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Informe o token JWT obtido no endpoint POST /auth/login.',
+      },
+      'bearerAuth',
+    )
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, swaggerDocument, {
+    jsonDocumentUrl: 'docs-json',
+    customSiteTitle: 'AutoSeller API — Documentação',
+  });
+
+//  await app.listen(3000); # Linha retirada para evitar redundância, em teste.
+// # O conflito termina aqui
+
 }
 bootstrap();

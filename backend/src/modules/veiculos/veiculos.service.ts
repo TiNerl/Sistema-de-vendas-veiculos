@@ -1,9 +1,12 @@
 import {
     BadRequestException,
     ConflictException,
+    Inject,
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, ILike, Not, Repository } from 'typeorm';
 import { CriarVeiculoDto } from './dto/criar-veiculo.dto';
@@ -13,12 +16,15 @@ import { AtualizarVeiculoDto } from './dto/atualizar-veiculo.dto';
 import { FiltrarVeiculosDto } from './dto/filtrar-veiculos.dto';
 import { Auditoria } from '../auditoria/auditoria.entity';
 
+
+
 @Injectable()
 export class VeiculosService {
     constructor(
         @InjectRepository(Veiculo)
         private readonly repository: Repository<Veiculo>,
         private readonly dataSource: DataSource,
+        @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     ) { }
 
     async cadastrar(dto: CriarVeiculoDto, atorId: number) {
@@ -69,8 +75,6 @@ export class VeiculosService {
             ano,
             anoMin,
             anoMax,
-            anoInicio,
-            anoFim,
             combustivel,
             status,
         } = dto;
@@ -85,18 +89,31 @@ export class VeiculosService {
             );
         }
 
-        const anoInicial = anoInicio ?? anoMin;
-        const anoFinal = anoFim ?? anoMax;
-
         if (
-            anoInicial !== undefined &&
-            anoFinal !== undefined &&
-            anoInicial > anoFinal
+            anoMin !== undefined &&
+            anoMax !== undefined &&
+            anoMin > anoMax
         ) {
             throw new BadRequestException(
                 'O ano inicial não pode ser maior que o ano final',
             );
         }
+
+        const filtrosOrdenados = Object.entries(dto)
+            .filter(([, valor]) => valor !== undefined)
+            .sort(([chaveA], [chaveB]) =>
+                chaveA < chaveB ? -1 : chaveA > chaveB ? 1 : 0,
+            );
+        const chaveCache = `veiculos:filtrar:${JSON.stringify(filtrosOrdenados)}`;
+        const veiculosEmCache = await this.cacheManager.get<Veiculo[]>(chaveCache);
+
+        if (veiculosEmCache !== undefined) {
+            console.log('[VeiculosService] CACHE HIT');
+            return veiculosEmCache;
+        }
+
+        console.log('[VeiculosService] CACHE MISS');
+
         const query = this.repository.createQueryBuilder('veiculo');
 
         const marcaNormalizada = marca?.trim();
@@ -126,15 +143,15 @@ export class VeiculosService {
             query.andWhere('veiculo.ano = :ano', { ano });
         }
 
-        if (anoInicial !== undefined) {
+        if (anoMin !== undefined) {
             query.andWhere('veiculo.ano >= :anoMin', {
-                anoMin: anoInicial,
+                anoMin: anoMin,
             });
         }
 
-        if (anoFinal !== undefined) {
+        if (anoMax !== undefined) {
             query.andWhere('veiculo.ano <= :anoMax', {
-                anoMax: anoFinal,
+                anoMax: anoMax,
             });
         }
 
@@ -149,9 +166,12 @@ export class VeiculosService {
         }
 
 
-        return query
+        const veiculos = await query
             .orderBy('veiculo.id_veiculo', 'DESC')
             .getMany();
+
+        await this.cacheManager.set(chaveCache, veiculos, 30_000);
+        return veiculos;
     }
 
 
@@ -208,12 +228,6 @@ export class VeiculosService {
     }
 
     async atualizarStatus(id: number, status: StatusVeiculo) {
-        if (status !== StatusVeiculo.EM_MANUTENCAO) {
-            throw new BadRequestException(
-                'O status só pode ser alterado manualmente para em_manutencao',
-            );
-        }
-
         return this.dataSource.transaction(async (manager) => {
             const veiculo = await manager.findOne(Veiculo, {
                 where: { id_veiculo: id },
@@ -222,13 +236,24 @@ export class VeiculosService {
             if (!veiculo) {
                 throw new NotFoundException('Veículo não encontrado');
             }
-            if (veiculo.status === StatusVeiculo.VENDIDO) {
-                throw new ConflictException(
-                    'Veículos vendidos não podem ser editados',
+
+            const transicaoPermitida =
+                (veiculo.status === StatusVeiculo.DISPONIVEL &&
+                    status === StatusVeiculo.EM_MANUTENCAO) ||
+                (veiculo.status === StatusVeiculo.EM_MANUTENCAO &&
+                    status === StatusVeiculo.DISPONIVEL);
+
+            if (!transicaoPermitida) {
+                throw new BadRequestException(
+                    'Só é permitido alterar entre disponivel e em_manutencao',
                 );
             }
             veiculo.status = status;
-            return manager.save(Veiculo, veiculo);
+
+            const veiculoAtualizado = await manager.save(Veiculo, veiculo);
+            await this.cacheManager.clear();
+
+            return veiculoAtualizado;
         });
     }
 }
