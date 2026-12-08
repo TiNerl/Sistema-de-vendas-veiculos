@@ -63,7 +63,7 @@ inativar(@Param('id', ParseIntPipe) id: number, @Req() request: RequisicaoAutent
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles('admin', 'vendedor')
     @Get()
-    @ApiOperation({ summary: 'Listar e pesquisar clientes', description: 'Lista clientes em ordem alfabética; a busca opcional considera nome, CPF e e-mail. Permitido a administradores e vendedores autenticados.' })
+    @ApiOperation({ summary: 'Listar e pesquisar clientes', description: 'Lista clientes em ordem alfabética; a busca opcional considera nome, CPF e e-mail. As respostas ficam em cache por até 30 segundos. Permitido a administradores e vendedores autenticados.' })
     @ApiQuery({ name: 'busca', required: false, type: String, description: 'Texto de busca em nome, CPF ou e-mail.' })
     @ApiOkResponse({ description: 'Lista de clientes.' })
     @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.' })

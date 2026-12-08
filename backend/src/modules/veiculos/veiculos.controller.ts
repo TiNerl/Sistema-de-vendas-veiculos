@@ -36,7 +36,7 @@ export class VeiculosController {
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles('admin', 'vendedor')
     @Get()
-    @ApiOperation({ summary: 'Filtrar veículos', description: 'Lista veículos usando os filtros opcionais. Permitido a administradores e vendedores autenticados.' })
+    @ApiOperation({ summary: 'Filtrar veículos', description: 'Lista veículos usando os filtros opcionais. As respostas ficam em cache por até 30 segundos. Permitido a administradores e vendedores autenticados.' })
     @ApiOkResponse({ description: 'Lista de veículos que correspondem aos filtros.' })
     @ApiBadRequestResponse({ description: 'Faixa de preço ou de ano inconsistente, ou filtro inválido.' })
     @ApiUnauthorizedResponse({ description: 'Token ausente, inválido ou expirado.' })
