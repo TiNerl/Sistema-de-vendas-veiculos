@@ -1,9 +1,12 @@
 import {
+    Inject,
     Injectable,
     NotFoundException,
     ConflictException,
     BadRequestException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, ILike, Not } from 'typeorm';
 import { Cliente } from './cliente.entity';
@@ -12,7 +15,10 @@ import { AtualizarClienteDto } from './dto/atualizar-cliente.dto';
 
 @Injectable()
 export class ClientesService {
-    constructor(@InjectRepository(Cliente) private readonly repository: Repository<Cliente>) { }
+    constructor(
+        @InjectRepository(Cliente) private readonly repository: Repository<Cliente>,
+        @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+    ) { }
 
     async cadastrar(dto: CriarClienteDto) {
         const clienteExistente = await this.repository.findOne({
@@ -63,20 +69,36 @@ export class ClientesService {
     }
 
     async findAll(busca?: string): Promise<Cliente[]> {
-        if (!busca || busca.trim() === '') {
-            return this.repository.find({ order: { nome: 'ASC' } });
+        const chaveCache = busca?.trim()
+            ? `clientes:findAll:${busca}`
+            : 'clientes:findAll:todos';
+        const clientesEmCache = await this.cacheManager.get<Cliente[]>(chaveCache);
+
+        if (clientesEmCache !== undefined) {
+            console.log('[ClientesService] CACHE HIT');
+            return clientesEmCache;
         }
 
-        const termo = `%${busca}%`;
+        console.log('[ClientesService] CACHE MISS');
 
-        return this.repository.find({
-            where: [
-                { nome: ILike(termo) },
-                { cpf: ILike(termo) },
-                { email: ILike(termo) },
-            ],
-            order: { nome: 'ASC' },
-        });
+        let clientes: Cliente[];
+        if (!busca || busca.trim() === '') {
+            clientes = await this.repository.find({ order: { nome: 'ASC' } });
+        } else {
+            const termo = `%${busca}%`;
+
+            clientes = await this.repository.find({
+                where: [
+                    { nome: ILike(termo) },
+                    { cpf: ILike(termo) },
+                    { email: ILike(termo) },
+                ],
+                order: { nome: 'ASC' },
+            });
+        }
+
+        await this.cacheManager.set(chaveCache, clientes, 30_000);
+        return clientes;
     }
 
     async buscarPorId(id: number): Promise<Cliente> {
