@@ -73,8 +73,6 @@ export class VeiculosService {
             ano,
             anoMin,
             anoMax,
-            anoInicio,
-            anoFim,
             combustivel,
             status,
         } = dto;
@@ -89,13 +87,10 @@ export class VeiculosService {
             );
         }
 
-        const anoInicial = anoInicio ?? anoMin;
-        const anoFinal = anoFim ?? anoMax;
-
         if (
-            anoInicial !== undefined &&
-            anoFinal !== undefined &&
-            anoInicial > anoFinal
+            anoMin !== undefined &&
+            anoMax !== undefined &&
+            anoMin > anoMax
         ) {
             throw new BadRequestException(
                 'O ano inicial não pode ser maior que o ano final',
@@ -146,15 +141,15 @@ export class VeiculosService {
             query.andWhere('veiculo.ano = :ano', { ano });
         }
 
-        if (anoInicial !== undefined) {
+        if (anoMin !== undefined) {
             query.andWhere('veiculo.ano >= :anoMin', {
-                anoMin: anoInicial,
+                anoMin: anoMin,
             });
         }
 
-        if (anoFinal !== undefined) {
+        if (anoMax !== undefined) {
             query.andWhere('veiculo.ano <= :anoMax', {
-                anoMax: anoFinal,
+                anoMax: anoMax,
             });
         }
 

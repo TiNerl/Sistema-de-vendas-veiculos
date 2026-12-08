@@ -63,21 +63,6 @@ export class FiltrarVeiculosDto {
     @Min(1886)
     @Max(2100)
     anoMax?: number;
-    @ApiPropertyOptional({ description: 'Ano inicial da faixa.', example: 2018, minimum: 1886, maximum: 2100 })
-    @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1886)
-    @Max(2100)
-    anoInicio?: number;
-
-    @ApiPropertyOptional({ description: 'Ano final da faixa.', example: 2024, minimum: 1886, maximum: 2100 })
-    @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @Min(1886)
-    @Max(2100)
-    anoFim?: number;
 
     @ApiPropertyOptional({ description: 'Combustível.', enum: ['gasolina', 'etanol', 'flex', 'diesel', 'eletrico', 'hibrido'], example: 'flex' })
     @IsOptional()
